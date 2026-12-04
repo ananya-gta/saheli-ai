@@ -7,10 +7,53 @@ import { LogoMark } from "./Logo";
 import { ScaledFrame } from "./ScaledFrame";
 import { Pill } from "./ui";
 import { voiceSupported } from "../lib/speech";
+import { pick, tx } from "../lib/i18n";
 
 /* ------------------------------------------------------------------ copy
    Voice: warm, confident, empowering — a capable business partner, not software explaining features. */
 const C = {
+  hd: {
+    pill: "भारत की महिला उद्यमियों के लिए",
+    h1a: "आपका हुनर एक business का हक़दार है।", h1b: "सहेली उसे सच कर देगी।",
+    tag: "आप हुनर सँभालिए, digital दुनिया सहेली सँभालेगी।",
+    sub: "सहेली को बताइए आप क्या बेचना चाहती हैं। वो आपका brand बनाएगी, नाम और domain ढूँढेगी, website और online दुकान तैयार करेगी — एक-एक बात करके।",
+    langNote: "जैसे घर पर बात करती हैं, वैसे ही बोलिए — हिंदी, Hinglish या English। Typing की ज़रूरत नहीं।",
+    speak: "सहेली से बात करें", type: "अपना idea लिखिए",
+    noVoice: "इस browser में आवाज़ नहीं चलती — Android या computer पर Chrome में खोलिए, या लिखकर शुरू करें।",
+    trust: ["शुरुआत बिल्कुल मुफ़्त", "हर ख़र्चा पहले, हर फ़ैसला आपका", "कोई technical जानकारी नहीं चाहिए"],
+    vEyebrow: "देखिए कैसे", vTitle: "एक voice note से असली online business तक।",
+    vSub: "न लंबे forms, न technical बातें। बस सहेली को अपना idea बताइए और अपने business को आकार लेते देखिए।",
+    vTag: "बस अपनी कहानी बताइए। सहेली उसे business बना देगी।",
+    jEyebrow: "सहेली कैसे काम करती है", jTitle: "आपके business को भी चाहिए एक सहेली।",
+    jSub: "आपके products समझने से लेकर website launch करने तक — digital काम सहेली सँभालती है, और हर फ़ैसला आपके हाथ में रहता है।",
+    jTag: "हर क़दम पर सहेली साथ। फ़ैसला हमेशा आपका।",
+    jFail: ["कुछ गड़बड़ हो जाए तो?", "सहेली हर नतीजा ख़ुद जाँचती है, जो ठीक हो सकता है उसे सँभाल लेती है, और जहाँ आपकी ज़रूरत हो वहाँ साफ़-साफ़ बताती है।"],
+    wEyebrow: "किसके लिए", wTitle: ["आपका हुनर दिखना चाहिए।", "आपके सपने बढ़ने चाहिए।"],
+    wSub: "चाहे आप अपनी रसोई से खाना बनाती हैं, घर से सिलाई करती हैं, ख़ूबसूरत मेहंदी लगाती हैं या मोहल्ले के बच्चों को पढ़ाती हैं — सहेली आपके काम को आपकी दहलीज़ से आगे ले जाती है।",
+    wCta: ["आपका हुनर क्या है?", "खाना, सिलाई, पढ़ाई या कला — आपका हुनर मोहल्ले से आगे पहचाना जाना चाहिए।", "अपनी कहानी बताइए"],
+    pEyebrow: "सिर्फ़ tool नहीं, सहेली", pTitle: ["आपके business की साथी।", "हर क़दम आपके साथ।"],
+    pSub: "वो आपका business याद रखती है, आपकी भाषा में बात करती है, और आपको आगे बढ़ाने की ज़िम्मेदारी लेती है — एक-एक क़दम करके।",
+    kTitle: ["वो अपना हुनर जानती है।", "सहेली digital दुनिया जानती है।"],
+    kSub: "मोहल्ले का सबसे अच्छा अचार हो, सबसे साफ़ सिलाई, या वो दुल्हन की मेहंदी जिसकी सब बात करते हैं — वो अपना काम जानती है। उसे domain, hosting और website सीखने की ज़रूरत नहीं होनी चाहिए, सिर्फ़ अपना हुनर दुनिया तक पहुँचाने के लिए।",
+    kShe: "वो जानती है", kSaheli: "सहेली सँभालती है",
+    kLine: "बस बोलिए। बाक़ी सहेली सँभालेगी।", kLine2: "Technology की चिंता छोड़िए। अपने सपने पर ध्यान दीजिए।",
+    sEyebrow: "हर business की अपनी पहचान", sTitle: "एक idea। Business बनाने के हज़ार तरीक़े।",
+    sSub: "हर business की अपनी कहानी होती है। सहेली ऐसी digital पहचान बनाती है जो आपकी हो — copy-paste website नहीं। हर preview असली demo website है, खोलकर देखिए।",
+    sTag: "हर हुनर की अपनी पहचान। हर business की अपनी website।",
+    cEyebrow: "Launch के बाद", cTitle: "पहला customer आख़िरी नहीं होना चाहिए।",
+    cSub: "सुंदर website तो बस शुरुआत है। सहेली enquiries सँभालने, orders लेने और customers से जुड़े रहने में आपकी मदद करती है।",
+    cTag: "पहला order हो या सौवाँ, सहेली रहेगी आपके साथ।",
+    aEyebrow: "पता और ख़र्चा", aTitle: "शुरुआत मुफ़्त। हर ख़र्चा साफ़। Control आपके हाथ।",
+    aSub: "Business शुरू करना अपने आप में बड़ा क़दम है — उसमें अचानक ख़र्चे नहीं होने चाहिए। फ़ैसला लेने से पहले सहेली हर दाम दिखाती है।",
+    aMoney: "आपका पैसा। आपका फ़ैसला। हर ख़रीद से पहले आपकी मंज़ूरी।",
+    aTag: "शुरुआत मुफ़्त। हर ख़र्चा साफ़। हर फ़ैसला आपका।",
+    rEyebrow: "Launch के बाद भी साथ", rTitle: "Live होना तो बस शुरुआत है।",
+    rSub: "Website launch होने के बाद सहेली ग़ायब नहीं होती। वो आपके business की online तैयारी जाँचती है और बताती है कि आगे क्या बेहतर करना है।",
+    rQuote: "“आपकी website live है! चलिए, कुछ और product photos जोड़ते हैं, ताकि customers देख सकें कि आपके products कितने ख़ास हैं।”",
+    rTag: "Website live हो गई। अब business को आगे बढ़ाते हैं।",
+    final: "आपका business online होने से बस एक बातचीत दूर है।",
+    trialBadge: "Free trial", trialCta: "अपनी सहेली बनाइए — मुफ़्त में आज़माइए", trialNote: "बिना login, बिना card। बस बात शुरू कीजिए।",
+  },
   hi: {
     pill: "Bharat ki mahila udyamiyon ke liye",
     h1a: "Aapka hunar ek business ka haqdaar hai.", h1b: "Saheli use sach kar degi.",
@@ -51,6 +94,7 @@ const C = {
     rQuote: "“Aapki website live hai! Chaliye, kuch aur product photos jodte hain, taaki customers dekh sakein ki aapke products kitne khaas hain.”",
     rTag: "Website live ho gayi. Ab business ko aage badhate hain.",
     final: "Aapka business online hone se bas ek baatcheet door hai.",
+    trialBadge: "Free trial", trialCta: "Apni Saheli banaiye — free mein try kijiye", trialNote: "Na login, na card. Bas baat shuru kijiye.",
   },
   en: {
     pill: "Built for India's women entrepreneurs",
@@ -92,30 +136,36 @@ const C = {
     rQuote: "“Your website is live! Let's add a few more product photographs so customers can see exactly what makes your products special.”",
     rTag: "Website live ho gayi. Ab business ko aage badhate hain.",
     final: "Your business is one conversation away from being online.",
+    trialBadge: "Free trial", trialCta: "Create your own Saheli — try it free", trialNote: "No login. No card. Just start talking.",
   },
 };
 
 /* The women whose work deserves to be discovered — photos bundled in /public/women (boutique is downloaded on the server). */
 const WOMEN = {
   homefood: { img: "/women/homefood.webp", tone: "#8A3B1E", pos: "center 35%",
+    hd: ["घर का खाना और अचार", "दादी के हाथ का स्वाद", "पीढ़ियों पुरानी recipes — अब हर घर की थाली तक।"],
     hi: ["Ghar ka khana & achaar", "Dadi ke haath ka swaad", "Peedhiyon purani recipes — ab har ghar ki thaali tak."],
     en: ["Home food & achaar", "A grandmother's recipe", "Recipes handed down for generations — now on tables across India."] },
   beauty: { img: "/women/beauty.webp", tone: "#7A3A4E", pos: "center",
+    hd: ["मेहंदी और beauty", "हर design एक कहानी", "वो कला जो पूरे शहर की दुल्हनें ढूँढती हैं।"],
     hi: ["Mehendi & beauty", "Har design ek kahani", "Wo kala jo poore shehar ki dulhanein dhoondhti hain."],
     en: ["Mehendi & beauty", "Every design tells a story", "Artistry that every bride in the city should be able to find."] },
   bakery: { img: "/women/bakery.webp", tone: "#5A3524", pos: "center 30%",
+    hd: ["होम बेकरी", "प्यार से बना, गर्व से परोसा", "उसकी रसोई, उसकी recipes, उसके customers।"],
     hi: ["Home bakery", "Pyaar se bana, garv se parosa", "Uski rasoi, uski recipes, uske customers."],
     en: ["Home bakery", "Made with love, served with pride", "Her kitchen, her recipes, her customers."] },
   education: { img: "/women/education.webp", tone: "#1F4D5A", pos: "center 40%",
+    hd: ["ट्यूशन और classes", "चार दीवारों से आगे ज्ञान", "वो teacher जिस पर पूरी colony भरोसा करती है।"],
     hi: ["Tuition & classes", "Chaar deewaron se aage gyaan", "Wo teacher jis par poori colony bharosa karti hai."],
     en: ["Tuition & classes", "Knowledge beyond four walls", "The teacher every parent in the colony trusts."] },
   boutique: { img: null, tone: "#3A2E4A", pos: "center",
+    hd: ["बुटीक और हैंडलूम", "हर सिलाई एक पहचान", "हैंडलूम और block-print, अब पूरे देश के लिए।"],
     hi: ["Boutique & handloom", "Har silai ek pehchaan", "Handloom aur block-print, ab poore desh ke liye."],
     en: ["Boutique & handloom", "Every stitch, a signature", "Handloom and block-print, ready for the whole country."] },
 } as const;
 
 /* Showcase personas (one per demo site) */
-const PERSONA: Record<string, { hi: [string, string]; en: [string, string] }> = {
+const PERSONA: Record<string, { hi: [string, string]; en: [string, string]; hd?: [string, string] }> = {
   bakery: { en: ["The Home Baker", "Made with love, served with pride."], hi: ["Home Baker", "Pyaar se bana, garv se parosa."] },
   homefood: { en: ["The Foodpreneur", "Traditional recipes, modern reach."], hi: ["Ghar ki rasoi se brand tak", "Purani recipes, nayi pahunch."] },
   boutique: { en: ["The Boutique Owner", "Every creation deserves a spotlight."], hi: ["Boutique ki maalkin", "Har creation ko spotlight milni chahiye."] },
@@ -125,6 +175,10 @@ const PERSONA: Record<string, { hi: [string, string]; en: [string, string] }> = 
 const ORDER = ["bakery", "homefood", "boutique", "beauty", "education"] as const;
 
 const KNOWS = {
+  hd: {
+    she: [["अपना हुनर", "उसके काम को ख़ास क्या बनाता है"], ["अपने customers", "कौन क्या पसंद करता है"], ["अपना दाम", "अपनी मेहनत की सही क़ीमत"], ["अपनी quality", "जो लोग याद रखते हैं"], ["अपना सपना", "Business को कहाँ तक ले जाना है"]],
+    saheli: [["sparkle", "Brand पहचान"], ["globe", "Domain की खोज"], ["grid", "Website बनाना"], ["store", "Product catalogue"], ["inbox", "Online enquiries"], ["check", "Order management"], ["wallet", "UPI payment"], ["trend", "Digital business मदद"]],
+  },
   hi: {
     she: [["Apna hunar", "Uske kaam ko khaas kya banata hai"], ["Apne customers", "Kaun kya pasand karta hai"], ["Apna daam", "Apni mehnat ki sahi keemat"], ["Apni quality", "Jo log yaad rakhte hain"], ["Apna sapna", "Business ko kahan tak le jaana hai"]],
     saheli: [["sparkle", "Brand identity"], ["globe", "Domain ki khoj"], ["grid", "Website banana"], ["store", "Product catalogue"], ["inbox", "Online enquiries"], ["check", "Order management"], ["wallet", "UPI payment initiation"], ["trend", "Digital business madad"]],
@@ -137,22 +191,25 @@ const KNOWS = {
 
 // Seven steps. `tool` = the real function behind the step (shown small, for the curious).
 const JOURNEY = [
-  { icon: "user", tool: "save_business_profile", hi: ["Aapka business samajhna", "Aapke products, customers, daam aur sapna"], en: ["Understand your business", "Your products, customers, pricing and vision"] },
-  { icon: "camera", tool: "catalog.analyze", hi: ["Products ko jaan dena", "Product photos se sundar listings"], en: ["Bring your products to life", "Turn product photos into beautiful listings"] },
-  { icon: "globe", tool: "suggest_domains · GoDaddy", hi: ["Brand ka naam dhoondhna", "Available domains aur unke daam"], en: ["Find your brand name", "Explore available domains and prices"] },
-  { icon: "shield", tool: "propose_website", hi: ["Pehle aapki manzoori", "Kuch bhi hone se pehle har kharcha dekhiye"], en: ["Your approval comes first", "Review every cost before anything happens"] },
-  { icon: "sparkle", tool: "sitegen.build_site", hi: ["Online dukaan banana", "Aapke business ke hisaab se bani website"], en: ["Build your online store", "A website designed around your business"] },
-  { icon: "check", tool: "launch.verify", hi: ["Bharose ke saath launch", "Publish, aur check ki sab theek chal raha hai"], en: ["Launch with confidence", "Publish and check that everything works"] },
-  { icon: "trend", tool: "launch.readiness", hi: ["Saheli ke saath aage badhna", "Behtar hone aur badhne ke sujhav"], en: ["Grow with Saheli", "Get suggestions to improve and grow"] },
+  { icon: "user", tool: "save_business_profile", hd: ["आपका business समझना", "आपके products, customers, दाम और सपना"], hi: ["Aapka business samajhna", "Aapke products, customers, daam aur sapna"], en: ["Understand your business", "Your products, customers, pricing and vision"] },
+  { icon: "camera", tool: "catalog.analyze", hd: ["Products को जान देना", "Product photos से सुंदर listings"], hi: ["Products ko jaan dena", "Product photos se sundar listings"], en: ["Bring your products to life", "Turn product photos into beautiful listings"] },
+  { icon: "globe", tool: "suggest_domains · GoDaddy", hd: ["Brand का नाम ढूँढना", "Available domains और उनके दाम"], hi: ["Brand ka naam dhoondhna", "Available domains aur unke daam"], en: ["Find your brand name", "Explore available domains and prices"] },
+  { icon: "shield", tool: "propose_website", hd: ["पहले आपकी मंज़ूरी", "कुछ भी होने से पहले हर ख़र्चा देखिए"], hi: ["Pehle aapki manzoori", "Kuch bhi hone se pehle har kharcha dekhiye"], en: ["Your approval comes first", "Review every cost before anything happens"] },
+  { icon: "sparkle", tool: "sitegen.build_site", hd: ["Online दुकान बनाना", "आपके business के हिसाब से बनी website"], hi: ["Online dukaan banana", "Aapke business ke hisaab se bani website"], en: ["Build your online store", "A website designed around your business"] },
+  { icon: "check", tool: "launch.verify", hd: ["भरोसे के साथ launch", "Publish, और जाँच कि सब ठीक चल रहा है"], hi: ["Bharose ke saath launch", "Publish, aur check ki sab theek chal raha hai"], en: ["Launch with confidence", "Publish and check that everything works"] },
+  { icon: "trend", tool: "launch.readiness", hd: ["सहेली के साथ आगे बढ़ना", "बेहतर होने और बढ़ने के सुझाव"], hi: ["Saheli ke saath aage badhna", "Behtar hone aur badhne ke sujhav"], en: ["Grow with Saheli", "Get suggestions to improve and grow"] },
 ];
 
 // Saheli's own voice — what she actually says at each moment
 const VOICE = {
+  hd: [["नाम चुनते वक़्त", "चलिए, पहले आपके business का नाम सोचते हैं!"], ["Photos देखकर", "आपके products बहुत अच्छे हैं। इनकी photos से एक सुंदर catalogue बनाते हैं।"], ["Launch के दिन", "आपकी website live हो गई! अब customers तक पहुँचते हैं।"]],
   hi: [["Naam chunte waqt", "Chaliye, pehle aapke business ka naam sochte hain!"], ["Photos dekh kar", "Aapke products bahut acche hain. Inki photos se ek sundar catalogue banate hain."], ["Launch ke din", "Aapki website live ho gayi! Ab customers tak pahunchte hain."]],
   en: [["Choosing a name", "Chaliye, pehle aapke business ka naam sochte hain!"], ["Seeing her products", "Aapke products bahut acche hain. Inki photos se ek sundar catalogue banate hain."], ["Launch day", "Aapki website live ho gayi! Ab customers tak pahunchte hain."]],
 } as const;
 
 const CUSTOMER = {
+  hd: [["external", "Customer आपकी website खोलता है", "WhatsApp status या Instagram के link से"], ["store", "Products देखता है", "Photos, दाम, details — सब साफ़"], ["user", "Items चुनता है, details भरता है", "नाम, फ़ोन, पता — कोई account नहीं"],
+       ["check", "Order बन जाता है", "Order number के साथ, दाम server पर दोबारा जाँचा जाता है"], ["inbox", "आपको तुरंत ख़बर मिलती है", "Dashboard में, और email पर"], ["whatsapp", "बात WhatsApp पर आगे बढ़ती है", "Order number के साथ एक click में"]],
   hi: [["external", "Customer aapki website kholta hai", "WhatsApp status ya Instagram ke link se"], ["store", "Products dekhta hai", "Photos, daam, details — sab saaf"], ["user", "Items chunta hai, details bharta hai", "Naam, phone, address — koi account nahi"],
        ["check", "Order ban jaata hai", "Order number ke saath, daam server par dobara check"], ["inbox", "Aapko turant khabar milti hai", "Dashboard mein, aur email par"], ["whatsapp", "Baat WhatsApp par aage badhti hai", "Order number ke saath ek click mein"]],
   en: [["external", "Customer visits your website", "From a WhatsApp status or Instagram link"], ["store", "They explore your products", "Photos, prices and details, clearly laid out"], ["user", "They add items and enter their details", "Name, phone, address — no account needed"],
@@ -160,6 +217,7 @@ const CUSTOMER = {
 } as const;
 
 const READY = {
+  hd: ["Business का नाम और पहचान", "Products और services की listing", "सही दाम", "Business की कहानी", "असली product photos", "Contact और delivery की जानकारी", "Website की speed और HTTPS", "WhatsApp और UPI setup", "Launch की घोषणा और promotion"],
   hi: ["Business ka naam aur pehchaan", "Products aur services ki listing", "Sahi daam", "Business ki kahani", "Asli product photos", "Contact aur delivery ki jaankari", "Website ki speed aur HTTPS", "WhatsApp aur UPI setup", "Launch announcements aur promotion"],
   en: ["Business name and identity", "Product and service listings", "Accurate product pricing", "Business story and description", "Original product photographs", "Contact and delivery information", "Website performance and HTTPS", "WhatsApp and UPI setup", "Launch announcements and promotional content"],
 } as const;
@@ -202,7 +260,7 @@ function AgentDemo({ preview, lang }: { preview?: ShowcaseSite; lang: Lang }) {
       <div className="rounded-[28px] border border-line bg-white/90 p-4 shadow-lift backdrop-blur sm:p-5">
         <div className="flex items-center gap-2.5 border-b border-line pb-3">
           <LogoMark size={32} />
-          <div className="leading-tight"><b className="text-sm">Saheli</b><span className="block text-[11px] text-muted">{live ? (lang === "hi" ? "Ho gaya — business live hai" : "Done — business is live") : approving ? (lang === "hi" ? "Aapki manzoori ka intezaar" : "Waiting for your approval") : (lang === "hi" ? "Kaam chal raha hai…" : "Working on it…")}</span></div>
+          <div className="leading-tight"><b className="text-sm">Saheli</b><span className="block text-[11px] text-muted">{live ? (lang !== "en" ? "Ho gaya — business live hai" : "Done — business is live") : approving ? (lang !== "en" ? "Aapki manzoori ka intezaar" : "Waiting for your approval") : (lang !== "en" ? "Kaam chal raha hai…" : "Working on it…")}</span></div>
           <span className={`ml-auto inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${live ? "bg-leaf-50 text-leaf" : approving ? "bg-plum-50 text-plum-700" : "bg-saffron-50 text-[#9A6420]"}`}>
             <span className={`size-1.5 rounded-full ${live ? "bg-leaf" : approving ? "bg-plum-600" : "animate-pulse bg-saffron"}`} />{live ? "LIVE" : approving ? "APPROVAL" : "AGENT"}</span>
         </div>
@@ -221,21 +279,21 @@ function AgentDemo({ preview, lang }: { preview?: ShowcaseSite; lang: Lang }) {
             );
           })}
         </ol>
-        {approving && <div className="mt-2 flex items-center justify-between rounded-xl border border-plum-100 bg-plum-50 px-3 py-2 text-[12.5px] animate-rise"><span>{lang === "hi" ? "Free Saheli address · ₹0" : "Free Saheli address · ₹0"}</span><span className="rounded-full bg-plum-700 px-3 py-1 font-semibold text-ivory">{lang === "hi" ? "Haan, banao" : "Yes, build it"}</span></div>}
+        {approving && <div className="mt-2 flex items-center justify-between rounded-xl border border-plum-100 bg-plum-50 px-3 py-2 text-[12.5px] animate-rise"><span>{lang !== "en" ? "Free Saheli address · ₹0" : "Free Saheli address · ₹0"}</span><span className="rounded-full bg-plum-700 px-3 py-1 font-semibold text-ivory">{lang !== "en" ? "Haan, banao" : "Yes, build it"}</span></div>}
         <div className={`mt-3 overflow-hidden rounded-2xl border transition-all duration-700 ${live ? "max-h-56 border-leaf/40 opacity-100" : "max-h-0 border-transparent opacity-0"}`}>
           {preview ? <ScaledFrame src={preview.url} title="Live website" height={170} /> : (
             <div className="grid h-[170px] place-items-center bg-cream text-sm text-muted">anaya-bake-house.saheliai.com</div>
           )}
         </div>
       </div>
-      <p className="mt-3 text-center text-[11px] text-muted">{lang === "hi" ? "Udaharan · neeche ka preview Saheli ki banayi asli demo website hai" : "Example · the preview is a real Saheli-built demo website"}</p>
+      <p className="mt-3 text-center text-[11px] text-muted">{lang !== "en" ? "Udaharan · neeche ka preview Saheli ki banayi asli demo website hai" : "Example · the preview is a real Saheli-built demo website"}</p>
     </div>
   );
 }
 
 /* ------------------------------------------------------------------ showcase card */
 function SiteCard({ s, lang }: { s: ShowcaseSite; lang: Lang }) {
-  const persona = PERSONA[s.archetype]?.[lang];
+  const persona = (PERSONA[s.archetype] && pick(PERSONA[s.archetype], lang));
   return (
     <article className="flex w-[300px] flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/[.04] transition duration-300 hover:-translate-y-1 hover:border-white/25 sm:w-[440px]">
       {persona && <div className="px-5 pb-3 pt-4"><p className="font-display text-[19px] leading-tight text-ivory">{persona[0]}</p><p className="mt-0.5 text-[13px] text-ivory/60">{persona[1]}</p></div>}
@@ -247,7 +305,7 @@ function SiteCard({ s, lang }: { s: ShowcaseSite; lang: Lang }) {
       <div className="flex flex-1 items-center gap-3 px-4 py-3.5">
         <b className="min-w-0 flex-1 truncate font-display text-lg">{s.name}</b>
         {s.readiness && <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-ivory/80" title="Launch readiness — computed from real checks">{s.readiness.score}/100</span>}
-        <a href={s.url} target="_blank" rel="noopener" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ivory px-3 py-1.5 text-xs font-semibold text-ink hover:bg-white">{lang === "hi" ? "Kholiye" : "Open"}<Icon name="external" className="size-3.5" /></a>
+        <a href={s.url} target="_blank" rel="noopener" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ivory px-3 py-1.5 text-xs font-semibold text-ink hover:bg-white">{lang !== "en" ? "Kholiye" : "Open"}<Icon name="external" className="size-3.5" /></a>
       </div>
     </article>
   );
@@ -276,8 +334,8 @@ function CountUp({ to, ms = 1300 }: { to: number; ms?: number }) {
 const rupees = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
 
 /* ------------------------------------------------------------------ page */
-export function Landing({ lang, onStart, onVoice, onDashboard, hasSites, footer }: { lang: Lang; onStart: () => void; onVoice: () => void; onDashboard: () => void; hasSites: boolean; footer?: ReactNode }) {
-  const t = C[lang];
+export function Landing({ lang, onStart, onVoice, onDashboard, hasSites, guest = false, footer }: { lang: Lang; onStart: () => void; onVoice: () => void; onDashboard: () => void; hasSites: boolean; guest?: boolean; footer?: ReactNode }) {
+  const t = pick(C, lang);
   const [sites, setSites] = useState<ShowcaseSite[] | null>(null);
   const [data, setData] = useState<LandingData | null>(null);
   const voiceOk = voiceSupported();
@@ -329,7 +387,7 @@ export function Landing({ lang, onStart, onVoice, onDashboard, hasSites, footer 
 
   const boutiqueImg = data?.photos?.boutique?.src_small ?? byType("boutique")?.image ?? null;
   const WomanCard = ({ k, className, i, small = false }: { k: keyof typeof WOMEN; className: string; i: number; small?: boolean }) => {
-    const w = WOMEN[k], [tag, title, line] = w[lang];
+    const w = WOMEN[k], [tag, title, line] = pick(w, lang);
     const img = k === "boutique" ? boutiqueImg : w.img;
     return (
       <figure data-reveal className={`group relative overflow-hidden rounded-[28px] ${className}`} style={{ background: w.tone, ["--d" as string]: `${i * 90}ms` }}>
@@ -372,7 +430,20 @@ export function Landing({ lang, onStart, onVoice, onDashboard, hasSites, footer 
               <p className="mt-2 text-sm text-muted">{t.langNote}</p>
             </div>
 
-            <div className="mt-7 flex flex-wrap items-center gap-4">
+            {guest && (
+              <button onClick={onStart} className="group mt-7 flex w-full max-w-xl items-center gap-3.5 rounded-2xl border border-saffron/40 p-3 pr-4 text-left shadow-card transition hover:-translate-y-0.5 hover:shadow-lift active:scale-[.99]"
+                style={{ background: "linear-gradient(120deg,#FFF6E6,#FCEFF1 60%,#F6EEF3)" }}>
+                <span className="grid size-12 shrink-0 place-items-center rounded-xl text-white" style={{ background: "linear-gradient(140deg,#D9963A,#B4475F)" }}><Icon name="sparkle" className="size-6" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="inline-block rounded-full bg-plum-700 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wider text-ivory">{t.trialBadge}</span>
+                  <b className="mt-1 block text-[16px] font-semibold leading-snug text-plum-700">{t.trialCta}</b>
+                  <span className="block text-[13px] text-muted">{t.trialNote}</span>
+                </span>
+                <Icon name="arrow" className="size-5 shrink-0 text-plum-700 transition group-hover:translate-x-1" />
+              </button>
+            )}
+
+            <div className={`${guest ? "mt-5" : "mt-7"} flex flex-wrap items-center gap-4`}>
               <MicCta />
               <button onClick={onStart} className="inline-flex min-h-12 items-center gap-2 rounded-full border border-line bg-white/60 px-5 text-[15px] font-semibold text-ink transition hover:border-plum-600 hover:text-plum-700">{t.type}<Icon name="arrow" className="size-4" /></button>
             </div>
@@ -380,7 +451,7 @@ export function Landing({ lang, onStart, onVoice, onDashboard, hasSites, footer 
             <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
               {t.trust.map((x) => <li key={x} className="flex items-center gap-1.5"><Icon name="check" className="size-4 text-leaf" />{x}</li>)}
             </ul>
-            {hasSites && <button onClick={onDashboard} className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-plum-700 hover:underline"><Icon name="grid" className="size-4" />{lang === "hi" ? "Meri websites" : "My websites"}</button>}
+            {hasSites && <button onClick={onDashboard} className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-plum-700 hover:underline"><Icon name="grid" className="size-4" />{tx(lang, "Meri websites", "My websites", "मेरी websites")}</button>}
           </div>
           <div className="animate-rise [animation-delay:.15s]"><AgentDemo preview={bakery} lang={lang} /></div>
         </div>
@@ -391,7 +462,7 @@ export function Landing({ lang, onStart, onVoice, onDashboard, hasSites, footer 
         <div className="ticker-track">
           {[0, 1].map((k) => (
             <span key={k} className="flex shrink-0 items-center">
-              {(lang === "hi" ? ["Ghar ka achaar", "Tiffin service", "Home bakery", "Block-print kurtis", "Bridal mehendi", "Home tuition", "Papad & masale", "Handloom sarees", "Cake orders", "Silai & alteration"]
+              {(lang !== "en" ? ["Ghar ka achaar", "Tiffin service", "Home bakery", "Block-print kurtis", "Bridal mehendi", "Home tuition", "Papad & masale", "Handloom sarees", "Cake orders", "Silai & alteration"]
                 : ["Homemade achaar", "Tiffin service", "Home bakery", "Block-print kurtis", "Bridal mehendi", "Home tuition", "Papad & masala", "Handloom sarees", "Custom cakes", "Tailoring"]).map((x) => (
                 <span key={x} className="flex items-center gap-6 pr-6 font-display text-lg text-ink/70"><LogoMark size={14} tile={false} />{x}</span>
               ))}
@@ -410,7 +481,7 @@ export function Landing({ lang, onStart, onVoice, onDashboard, hasSites, footer 
         <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <DemoVideo lang={lang} onTry={onStart} />
           <ol className="grid content-start gap-1 self-start rounded-3xl border border-line bg-white p-4 sm:p-5">
-            {STORYBOARD[lang].map(([a, b], i) => (
+            {pick(STORYBOARD, lang).map(([a, b], i) => (
               <li key={a} className="flex gap-3 rounded-xl px-2 py-1.5">
                 <span className="mt-0.5 w-6 shrink-0 text-right font-display text-sm text-plum-600">{String(i + 1).padStart(2, "0")}</span>
                 <span className="text-sm"><b className="block font-semibold">{a}</b><span className="text-muted">{b}</span></span>
@@ -430,7 +501,7 @@ export function Landing({ lang, onStart, onVoice, onDashboard, hasSites, footer 
         </div>
         <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {JOURNEY.map((j, i) => {
-            const [title, desc] = j[lang];
+            const [title, desc] = pick(j, lang);
             return (
               <li key={j.tool} data-reveal style={{ ["--d" as string]: `${i * 70}ms` }} className="group relative flex flex-col rounded-3xl border border-line bg-white p-5 transition duration-300 hover:-translate-y-1 hover:shadow-lift">
                 <div className="flex items-center justify-between">
@@ -482,7 +553,7 @@ export function Landing({ lang, onStart, onVoice, onDashboard, hasSites, footer 
           <p className="mt-4 text-[17px] leading-relaxed text-muted">{t.pSub}</p>
         </div>
         <ol className="space-y-4">
-          {VOICE[lang].map(([when, line], i) => (
+          {pick(VOICE, lang).map(([when, line], i) => (
             <li key={when} data-reveal style={{ ["--d" as string]: `${150 + i * 220}ms` }} className={`flex items-end gap-3 ${i === 1 ? "lg:ml-10" : ""}`}>
               <LogoMark size={38} />
               <div>
@@ -505,13 +576,13 @@ export function Landing({ lang, onStart, onVoice, onDashboard, hasSites, footer 
               <div className="rounded-3xl border border-white/10 bg-white/[.04] p-6">
                 <p className="text-[11.5px] font-bold uppercase tracking-[.16em] text-saffron">{t.kShe}</p>
                 <ul className="mt-4 space-y-3.5">
-                  {KNOWS[lang].she.map(([a, b], i) => <li key={a} data-reveal style={{ ["--d" as string]: `${i * 80}ms` }} className="flex items-start gap-3"><Icon name="leaf" className="mt-1.5 size-4 shrink-0 text-saffron" /><span><b className="block font-display text-[20px] font-normal leading-snug">{a}</b><span className="text-sm text-ivory/60">{b}</span></span></li>)}
+                  {pick(KNOWS, lang).she.map(([a, b], i) => <li key={a} data-reveal style={{ ["--d" as string]: `${i * 80}ms` }} className="flex items-start gap-3"><Icon name="leaf" className="mt-1.5 size-4 shrink-0 text-saffron" /><span><b className="block font-display text-[20px] font-normal leading-snug">{a}</b><span className="text-sm text-ivory/60">{b}</span></span></li>)}
                 </ul>
               </div>
               <div className="rounded-3xl border border-white/10 bg-white/[.04] p-6">
                 <p className="text-[11.5px] font-bold uppercase tracking-[.16em] text-[#E8A3B5]">{t.kSaheli}</p>
                 <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
-                  {KNOWS[lang].saheli.map(([ic, x], i) => <li key={x} data-reveal style={{ ["--d" as string]: `${200 + i * 70}ms` }} className="flex items-center gap-2.5 rounded-2xl bg-white/[.06] px-3 py-3 text-[14px] transition hover:bg-white/[.12]"><Icon name={ic} className="size-4 shrink-0 text-[#E8A3B5]" />{x}</li>)}
+                  {pick(KNOWS, lang).saheli.map(([ic, x], i) => <li key={x} data-reveal style={{ ["--d" as string]: `${200 + i * 70}ms` }} className="flex items-center gap-2.5 rounded-2xl bg-white/[.06] px-3 py-3 text-[14px] transition hover:bg-white/[.12]"><Icon name={ic} className="size-4 shrink-0 text-[#E8A3B5]" />{x}</li>)}
                 </ul>
               </div>
             </div>
@@ -551,7 +622,7 @@ export function Landing({ lang, onStart, onVoice, onDashboard, hasSites, footer 
         ) : (
           <div className="mx-auto mt-10 max-w-6xl px-5">
             <div className="rounded-3xl border border-white/10 bg-white/5 p-6 text-sm text-ivory/80">
-              {lang === "hi" ? "Demo websites server par ban rahi hain (pehli baar 1–2 minute, internet chahiye). Ye section apne aap update ho jaayega." : "The demo websites are being built on the server (first start takes 1–2 minutes and needs internet). This section updates automatically."}
+              {lang !== "en" ? "Demo websites server par ban rahi hain (pehli baar 1–2 minute, internet chahiye). Ye section apne aap update ho jaayega." : "The demo websites are being built on the server (first start takes 1–2 minutes and needs internet). This section updates automatically."}
             </div>
           </div>
         )}
@@ -567,7 +638,7 @@ export function Landing({ lang, onStart, onVoice, onDashboard, hasSites, footer 
             <p className="mt-3 text-[17px] text-muted">{t.cSub}</p>
           </div>
           <ol className="mt-8 grid gap-2.5 sm:grid-cols-2">
-            {CUSTOMER[lang].map(([ic, a, b], i) => (
+            {pick(CUSTOMER, lang).map(([ic, a, b], i) => (
               <li key={a} data-reveal style={{ ["--d" as string]: `${i * 70}ms` }} className="flex items-start gap-3 rounded-2xl border border-line bg-white p-3.5">
                 <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-leaf-50 text-leaf"><Icon name={ic} className="size-[18px]" /></span>
                 <span className="text-sm"><b className="block"><span className="mr-1 text-muted">{String(i + 1).padStart(2, "0")}</span>{a}</b><span className="text-muted">{b}</span></span>
@@ -575,11 +646,11 @@ export function Landing({ lang, onStart, onVoice, onDashboard, hasSites, footer 
             ))}
           </ol>
           <div data-reveal className="mt-5 rounded-2xl border border-line bg-white p-4">
-            <p className="text-sm font-semibold">{lang === "hi" ? "Payments — seedha aur saaf" : "Payments — simple and transparent"}</p>
+            <p className="text-sm font-semibold">{lang !== "en" ? "Payments — seedha aur saaf" : "Payments — simple and transparent"}</p>
             <ul className="mt-2.5 space-y-2 text-sm">
-              <li className="flex gap-2"><Icon name="wallet" className="mt-0.5 size-4 shrink-0 text-leaf" /><span><b>{lang === "hi" ? "UPI payment initiation" : "UPI payment initiation"}</b> — <span className="text-muted">{lang === "hi" ? "customer ka UPI app order ki rakam aur details ke saath khulta hai; paisa seedha aapke UPI ID mein." : "customers can open their UPI app with the order amount and details; money goes straight to your UPI ID."}</span></span></li>
-              <li className="flex gap-2"><Icon name="check" className="mt-0.5 size-4 shrink-0 text-leaf" /><span><b>{lang === "hi" ? "Aapki confirmation" : "Owner confirmation"}</b> — <span className="text-muted">{lang === "hi" ? "aap apne UPI app mein payment dekh kar order update karti hain." : "you verify the payment in your UPI app and update the order."}</span></span></li>
-              <li className="flex gap-2"><Icon name="shield" className="mt-0.5 size-4 shrink-0 text-leaf" /><span><b>{lang === "hi" ? "Koi jhoothi confirmation nahi" : "No false payment confirmation"}</b> — <span className="text-muted">{lang === "hi" ? "aapki pakki confirmation ke bina Saheli kabhi kisi order ko 'paid' nahi maanti." : "Saheli never marks an order paid without verified confirmation from you."}</span></span></li>
+              <li className="flex gap-2"><Icon name="wallet" className="mt-0.5 size-4 shrink-0 text-leaf" /><span><b>{lang !== "en" ? "UPI payment initiation" : "UPI payment initiation"}</b> — <span className="text-muted">{lang !== "en" ? "customer ka UPI app order ki rakam aur details ke saath khulta hai; paisa seedha aapke UPI ID mein." : "customers can open their UPI app with the order amount and details; money goes straight to your UPI ID."}</span></span></li>
+              <li className="flex gap-2"><Icon name="check" className="mt-0.5 size-4 shrink-0 text-leaf" /><span><b>{lang !== "en" ? "Aapki confirmation" : "Owner confirmation"}</b> — <span className="text-muted">{lang !== "en" ? "aap apne UPI app mein payment dekh kar order update karti hain." : "you verify the payment in your UPI app and update the order."}</span></span></li>
+              <li className="flex gap-2"><Icon name="shield" className="mt-0.5 size-4 shrink-0 text-leaf" /><span><b>{lang !== "en" ? "Koi jhoothi confirmation nahi" : "No false payment confirmation"}</b> — <span className="text-muted">{lang !== "en" ? "aapki pakki confirmation ke bina Saheli kabhi kisi order ko 'paid' nahi maanti." : "Saheli never marks an order paid without verified confirmation from you."}</span></span></li>
             </ul>
           </div>
           <Tagline>{t.cTag}</Tagline>
@@ -599,11 +670,11 @@ export function Landing({ lang, onStart, onVoice, onDashboard, hasSites, footer 
             <div className="mt-2 flex items-center justify-center gap-2 rounded-full bg-[#1E9E57] py-3 text-[14px] font-semibold text-white"><Icon name="whatsapp" className="size-4" />Send order on WhatsApp</div>
           </div>
           <div className="absolute -right-3 -top-6 w-[220px] rounded-2xl border border-line bg-white p-3.5 shadow-lift sm:-right-16 sm:top-24">
-            <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.12em] text-leaf"><span className="size-1.5 rounded-full bg-leaf" />{lang === "hi" ? "Naya order" : "New order"}</p>
+            <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.12em] text-leaf"><span className="size-1.5 rounded-full bg-leaf" />{lang !== "en" ? "Naya order" : "New order"}</p>
             <p className="mt-1 text-sm"><b>#1001</b> · Priya · <b>₹780</b></p>
             <p className="text-xs text-[#9A6420]">UPI payment pending</p>
           </div>
-          <p className="mt-4 text-center text-[11px] text-muted">{lang === "hi" ? "Saheli website ka asli checkout screen" : "The real checkout screen of a Saheli website"}</p>
+          <p className="mt-4 text-center text-[11px] text-muted">{lang !== "en" ? "Saheli website ka asli checkout screen" : "The real checkout screen of a Saheli website"}</p>
         </div>
       </section>
 
@@ -616,9 +687,9 @@ export function Landing({ lang, onStart, onVoice, onDashboard, hasSites, footer 
         </div>
         <div className="mt-10 grid gap-4 md:grid-cols-2">
           <div data-reveal className="lift rounded-3xl border-2 border-leaf/40 bg-white p-7">
-            <div className="flex items-center justify-between"><Pill tone="leaf">{lang === "hi" ? "Free plan" : "Free plan"}</Pill><span className="font-display text-4xl">₹0</span></div>
+            <div className="flex items-center justify-between"><Pill tone="leaf">{lang !== "en" ? "Free plan" : "Free plan"}</Pill><span className="font-display text-4xl">₹0</span></div>
             <ul className="mt-5 grid gap-2.5 text-[15px] sm:grid-cols-2">
-              {(lang === "hi" ? ["Aapke hisaab se onboarding", "Business profile", "Free Saheli subdomain", "Basic online dukaan", "Product catalogue", "Order management", "Customer enquiries", "UPI payment initiation"]
+              {(lang !== "en" ? ["Aapke hisaab se onboarding", "Business profile", "Free Saheli subdomain", "Basic online dukaan", "Product catalogue", "Order management", "Customer enquiries", "UPI payment initiation"]
                 : ["Personalised business onboarding", "Business profile creation", "Free Saheli subdomain", "Basic online storefront", "Product catalogue", "Order management", "Customer enquiries", "UPI payment initiation"]).map((a) => (
                 <li key={a} className="flex gap-2"><Icon name="check" className="mt-0.5 size-4 shrink-0 text-leaf" />{a}</li>
               ))}
@@ -626,20 +697,20 @@ export function Landing({ lang, onStart, onVoice, onDashboard, hasSites, footer 
             <p className="mt-5 rounded-xl bg-cream px-3 py-2 font-mono text-[13px] text-plum-700">aapka-business.saheliai.com</p>
           </div>
           <div data-reveal style={{ ["--d" as string]: "120ms" }} className="lift rounded-3xl border border-line bg-white p-7">
-            <div className="flex items-center justify-between"><Pill tone="saffron">{lang === "hi" ? "Optional · paid" : "Optional · paid"}</Pill><span className="text-right text-xs text-muted">{lang === "hi" ? "daam hamesha pehle" : "price always shown first"}</span></div>
+            <div className="flex items-center justify-between"><Pill tone="saffron">{lang !== "en" ? "Optional · paid" : "Optional · paid"}</Pill><span className="text-right text-xs text-muted">{lang !== "en" ? "daam hamesha pehle" : "price always shown first"}</span></div>
             <ul className="mt-5 space-y-3.5 text-[15px]">
               <li className="flex gap-2.5"><Icon name="globe" className="mt-0.5 size-5 shrink-0 text-saffron" /><span className="min-w-0">
-                <b className="font-semibold">{lang === "hi" ? "Aapka apna .com domain" : "Your own .com domain"}</b>
+                <b className="font-semibold">{lang !== "en" ? "Aapka apna .com domain" : "Your own .com domain"}</b>
                 <span className="block text-sm text-muted">
-                  {price?.live ? (<>{price.domain}: {price.available ? (domainInr ? `${lang === "hi" ? "available · pehla saal lagbhag" : "available · first year approx."} ${rupees(domainInr)}` : "available") : (lang === "hi" ? "le liya gaya — chat mein dusre naam milte hain" : "taken — chat shows other names")}
-                    {" "}<span className="text-xs">({lang === "hi" ? "GoDaddy se live" : "live from GoDaddy"})</span></>)
-                    : (lang === "hi" ? "Har naam ka saal ka daam chat mein GoDaddy se live dikhta hai." : "Each name's yearly price is shown live from GoDaddy in the chat.")}
+                  {price?.live ? (<>{price.domain}: {price.available ? (domainInr ? `${lang !== "en" ? "available · pehla saal lagbhag" : "available · first year approx."} ${rupees(domainInr)}` : "available") : (lang !== "en" ? "le liya gaya — chat mein dusre naam milte hain" : "taken — chat shows other names")}
+                    {" "}<span className="text-xs">({lang !== "en" ? "GoDaddy se live" : "live from GoDaddy"})</span></>)
+                    : (lang !== "en" ? "Har naam ka saal ka daam chat mein GoDaddy se live dikhta hai." : "Each name's yearly price is shown live from GoDaddy in the chat.")}
                 </span></span></li>
-              <li className="flex gap-2.5"><Icon name="shield" className="mt-0.5 size-5 shrink-0 text-saffron" /><span><b className="font-semibold">{lang === "hi" ? "Premium hosting (agar zaroorat ho)" : "Premium hosting (if applicable)"}</b><span className="block text-sm text-muted">{lang === "hi" ? "Abhi koi paid plan nahi. Aaya to daam pehle." : "No paid plan today. If one is added, its price comes first."}</span></span></li>
-              <li className="flex gap-2.5"><Icon name="inbox" className="mt-0.5 size-5 shrink-0 text-saffron" /><span><b className="font-semibold">{lang === "hi" ? "Business email" : "Business email"}</b><span className="block text-sm text-muted">{lang === "hi" ? "Jaise naam@aapkabusiness.com — provider ka daam pehle." : "Like you@yourbusiness.com — the provider's price, shown first."}</span></span></li>
-              <li className="flex gap-2.5"><Icon name="wallet" className="mt-0.5 size-5 shrink-0 text-saffron" /><span><b className="font-semibold">{lang === "hi" ? "Payment gateway" : "Third-party payment gateway"}</b><span className="block text-sm text-muted">{lang === "hi" ? "Jab automatic payment confirmation chahiye ho." : "For when you want automatic payment confirmation."}</span></span></li>
+              <li className="flex gap-2.5"><Icon name="shield" className="mt-0.5 size-5 shrink-0 text-saffron" /><span><b className="font-semibold">{lang !== "en" ? "Premium hosting (agar zaroorat ho)" : "Premium hosting (if applicable)"}</b><span className="block text-sm text-muted">{lang !== "en" ? "Abhi koi paid plan nahi. Aaya to daam pehle." : "No paid plan today. If one is added, its price comes first."}</span></span></li>
+              <li className="flex gap-2.5"><Icon name="inbox" className="mt-0.5 size-5 shrink-0 text-saffron" /><span><b className="font-semibold">{lang !== "en" ? "Business email" : "Business email"}</b><span className="block text-sm text-muted">{lang !== "en" ? "Jaise naam@aapkabusiness.com — provider ka daam pehle." : "Like you@yourbusiness.com — the provider's price, shown first."}</span></span></li>
+              <li className="flex gap-2.5"><Icon name="wallet" className="mt-0.5 size-5 shrink-0 text-saffron" /><span><b className="font-semibold">{lang !== "en" ? "Payment gateway" : "Third-party payment gateway"}</b><span className="block text-sm text-muted">{lang !== "en" ? "Jab automatic payment confirmation chahiye ho." : "For when you want automatic payment confirmation."}</span></span></li>
             </ul>
-            <p className="mt-5 text-xs text-muted">{lang === "hi" ? "Farak: Saheli subdomain free aur turant milta hai. .com aapke naam par registered alag naam hai." : "The difference: your Saheli subdomain is free and instant. A .com is a separate name registered to you."}</p>
+            <p className="mt-5 text-xs text-muted">{lang !== "en" ? "Farak: Saheli subdomain free aur turant milta hai. .com aapke naam par registered alag naam hai." : "The difference: your Saheli subdomain is free and instant. A .com is a separate name registered to you."}</p>
           </div>
         </div>
         <p data-reveal className="mt-6 flex items-center justify-center gap-2 text-center text-[15px] font-semibold text-ink"><Icon name="shield" className="size-5 text-leaf" />{t.aMoney}</p>
@@ -667,12 +738,12 @@ export function Landing({ lang, onStart, onVoice, onDashboard, hasSites, footer 
                     <circle cx="18" cy="18" r="15.5" fill="none" stroke={bakery.readiness.score >= 80 ? "#2F7D5B" : bakery.readiness.score >= 55 ? "#D9963A" : "#B4475F"} strokeWidth="3" strokeLinecap="round" strokeDasharray="97.4" strokeDashoffset={97.4 * (1 - bakery.readiness.score / 100)} className="ring-fill" /></svg>
                   <span className="absolute inset-0 grid place-items-center font-display text-2xl"><CountUp to={bakery.readiness.score} /></span>
                 </div>
-                <p className="text-sm"><b>{bakery.name}</b><span className="block text-muted">{lang === "hi" ? "Demo website ka abhi ka asli score" : "Live score of a demo site, right now"}</span></p>
+                <p className="text-sm"><b>{bakery.name}</b><span className="block text-muted">{lang !== "en" ? "Demo website ka abhi ka asli score" : "Live score of a demo site, right now"}</span></p>
               </div>
             )}
-            <p className="text-[11px] font-bold uppercase tracking-[.14em] text-muted">{lang === "hi" ? "Saheli kya check karti hai" : "What Saheli checks"}</p>
+            <p className="text-[11px] font-bold uppercase tracking-[.14em] text-muted">{lang !== "en" ? "Saheli kya check karti hai" : "What Saheli checks"}</p>
             <ul className="mt-3 space-y-2 text-[14.5px]">
-              {READY[lang].map((x, i) => {
+              {pick(READY, lang).map((x, i) => {
                 const done = bakery?.readiness ? readyDone(i) : null;
                 return (
                   <li key={x} className="flex items-center gap-2.5">

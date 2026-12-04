@@ -35,7 +35,7 @@ export function useVoiceInput(lang: Lang, onFinal: (text: string) => void) {
     const SR = recognizer();
     if (!SR) { setError(en ? "Voice isn't supported in this browser — open it in Chrome." : "Is browser mein voice support nahi hai — Chrome mein kholiye."); return; }
     const rec: Rec = new SR();
-    rec.lang = lang === "hi" ? "hi-IN" : "en-IN";
+    rec.lang = lang !== "en" ? "hi-IN" : "en-IN";
     rec.interimResults = true;
     rec.continuous = false;
     let finalText = "";
@@ -85,7 +85,7 @@ export function saheliVoice(lang: Lang): SpeechSynthesisVoice | undefined {
   const has = (v: SpeechSynthesisVoice, words: string[]) => words.some((w) => new RegExp(`(^|[^a-z])${w}([^a-z]|$)`, "i").test(v.name));
   const score = (v: SpeechSynthesisVoice) => {
     const l = v.lang.replace("_", "-").toLowerCase();
-    const langScore = lang === "hi" ? (l === "hi-in" ? 40 : l === "en-in" ? 25 : l.startsWith("en") ? 5 : -100)
+    const langScore = lang !== "en" ? (l === "hi-in" ? 40 : l === "en-in" ? 25 : l.startsWith("en") ? 5 : -100)
       : (l === "en-in" ? 40 : l.startsWith("en") ? 25 : l === "hi-in" ? 10 : -100);
     return langScore + (has(v, FEMALE) ? 30 : 0) - (has(v, MALE) ? 80 : 0) + (has(v, NATURAL) ? 15 : 0) + (/swara/i.test(v.name) ? 40 : 0) + (v.localService ? 0 : 3);
   };
@@ -103,25 +103,26 @@ let turn = 0; // a newer speak/stop cancels an older request still in flight
 
 const cleanText = (text: string) => text.replace(/\*\*/g, "").replace(/https?:\/\/\S+/g, "link").replace(/\p{Extended_Pictographic}/gu, "");
 
-function browserSpeak(text: string, lang: Lang, onEnd?: () => void): boolean {
+function browserSpeak(text: string, lang: Lang, onEnd?: () => void, onStart?: () => void): boolean {
   if (typeof window === "undefined" || !window.speechSynthesis) { onEnd?.(); return false; }
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(cleanText(text));
   const voice = saheliVoice(lang);
-  u.lang = voice?.lang ?? (lang === "hi" ? "hi-IN" : "en-IN");
+  u.lang = voice?.lang ?? (lang !== "en" ? "hi-IN" : "en-IN");
   if (voice) u.voice = voice;
   u.rate = 0.92;
   // a gentle lift; if we only found a voice of unknown gender, lift a little more so it never sounds like a man
   u.pitch = voice && /swara|neerja|lekha|kalpana|google/i.test(voice.name) ? 1.08 : 1.2;
   if (onEnd) { u.onend = onEnd; u.onerror = onEnd; }
+  if (onStart) u.onstart = onStart;
   window.speechSynthesis.speak(u);
   return true;
 }
 
 /** Read text aloud in Saheli's voice. Returns false when nothing can speak. `onEnd` fires when speech finishes or is stopped. */
-export function speak(text: string, lang: Lang = "hi", onEnd?: () => void): boolean {
+export function speak(text: string, lang: Lang = "hi", onEnd?: () => void, onStart?: () => void): boolean {
   stopSpeaking();
-  if (!neural) return browserSpeak(text, lang, onEnd);
+  if (!neural) return browserSpeak(text, lang, onEnd, onStart);
   const mine = ++turn;
   fetch("/api/tts", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text: cleanText(text).slice(0, 3000) }) })
@@ -133,9 +134,9 @@ export function speak(text: string, lang: Lang = "hi", onEnd?: () => void): bool
       const done = () => { URL.revokeObjectURL(url); if (mine === turn) onEnd?.(); };
       player.onended = done;
       player.onerror = done;
-      return player.play();
+      return player.play().then(() => { if (mine === turn) onStart?.(); });
     })
-    .catch(() => { if (mine === turn) browserSpeak(text, lang, onEnd); });
+    .catch(() => { if (mine === turn) browserSpeak(text, lang, onEnd, onStart); });
   return true;
 }
 

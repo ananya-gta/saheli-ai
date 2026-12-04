@@ -9,7 +9,7 @@ from . import config, db
 
 log = logging.getLogger("saheli.admin")
 
-KINDS = ("chat", "build", "edit", "photos", "assist", "voice")
+KINDS = ("chat", "trial_chat", "build", "edit", "photos", "assist", "voice")
 
 
 def track(user_id: int | None, kind: str) -> None:
@@ -53,7 +53,7 @@ def stats() -> dict:
     }
     usage = {k: {"total": 0, "last_7d": 0} for k in KINDS}
     for r in db.all_(f"SELECT kind, COUNT(*) AS total, SUM(at >= datetime('now', ?)) AS last_7d FROM usage_events "
-                     f"WHERE user_id NOT IN {team} GROUP BY kind", since(7)):
+                     f"WHERE (user_id IS NULL OR user_id NOT IN {team}) GROUP BY kind", since(7)):  # NULL = free-trial guest
         usage[r["kind"]] = {"total": r["total"], "last_7d": r["last_7d"] or 0}
     daily = db.all_(
         "SELECT date(at) AS day, COUNT(*) AS events, COUNT(DISTINCT user_id) AS users FROM usage_events "

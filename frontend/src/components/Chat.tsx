@@ -8,21 +8,26 @@ import { ApprovalCard, ExecutionLog, CatalogReview, DomainCards, PlanCard, Profi
 import { Icon } from "./Icon";
 import { LogoMark } from "./Logo";
 import { Notice } from "./ui";
+import { LoginGate } from "./LoginGate";
 import { tx } from "../lib/i18n";
 
-const STEPS: Record<Lang, string[]> = { hi: ["Baat", "Profile", "Naam", "Manzoori", "Live"], en: ["Chat", "Profile", "Name", "Approve", "Live"] };
+const STEPS: Record<Lang, string[]> = { hd: ["बातचीत", "प्रोफ़ाइल", "नाम", "मंज़ूरी", "Live"], hi: ["Baat", "Profile", "Naam", "Manzoori", "Live"], en: ["Chat", "Profile", "Name", "Approve", "Live"] };
 const QUICK: Record<Lang, string[]> = {
+  hd: ["मैं घर पर अचार बनाती हूँ", "मेरी होम बेकरी है", "मैं मेहंदी लगाती हूँ", "मैं ट्यूशन पढ़ाती हूँ", "मेरा बुटीक है"],
   hi: ["Main ghar par achaar banati hoon", "Meri home bakery hai", "Main mehendi artist hoon", "Main tuition padhati hoon", "Mera boutique hai"],
   en: ["I make pickles at home", "I run a home bakery", "I'm a mehendi artist", "I teach tuition classes", "I own a boutique"],
 };
-const greeting = (lang: Lang, name?: string | null) => lang === "hi"
+const greeting = (lang: Lang, name?: string | null) => lang === "hd"
+  ? `नमस्ते${name ? ` ${name} जी` : ""}! मैं सहेली हूँ — आपकी business सहेली। आपके हुनर को हम मिलकर दुनिया तक पहुँचाएँगे: नाम, website, orders, सब। चलिए शुरू करते हैं — आप क्या बनाती या बेचती हैं?`
+  : lang !== "en"
   ? `Namaste${name ? ` ${name} ji` : ""}! Main Saheli hoon — aapki business saheli. Aapka hunar hum milkar duniya tak pahunchayenge: naam, website, orders, sab. Chaliye shuru karte hain — aap kya banati ya bechti hain?`
   : `Namaste${name ? ` ${name}` : ""}! I'm Saheli — your business partner. Together we'll take your work to the world: a name, a website, orders, everything. Let's begin — what do you make or sell?`;
 
 const GREETING_ID = "greeting"; // its text follows the language switch
 const MAX_PHOTOS = 8; // same limit as the server (catalog.MAX_PHOTOS)
 
-export const sessionKey = (userId: number) => `saheli.session.v3.${userId}`;
+/** Each user's conversation is kept separately on this device; "guest" is the free trial before login. */
+export const sessionKey = (userId: number | "guest") => `saheli.session.v3.${userId}`;
 interface Session { entries: Entry[]; profile: Profile | null; }
 
 /** Turns the agent's real tool calls into a readable log. Nothing is invented: labels are derived from
@@ -75,8 +80,10 @@ function domainsFrom(events: ToolEvent[]): DomainOption[] {
   return out.filter((d) => d.domain && !seen.has(d.domain) && seen.add(d.domain));
 }
 
-export function Chat({ lang, onDashboard, resetKey, userId, userName, isAdmin = false }: { lang: Lang; onDashboard: () => void; resetKey: number; userId: number; userName?: string | null; isAdmin?: boolean }) {
-  const KEY = sessionKey(userId); // each user's conversation is kept separately on this device
+export function Chat({ lang, onDashboard, onLogin, resetKey, userId, userName, isAdmin = false }: { lang: Lang; onDashboard: () => void; onLogin?: () => void; resetKey: number; userId: number | null; userName?: string | null; isAdmin?: boolean }) {
+  const guest = userId === null; // free trial: the whole conversation works; the website, photos and dashboard need a login
+  const KEY = sessionKey(userId ?? "guest");
+  const [gate, setGate] = useState(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- resetKey is the signal to re-read the saved session
   const initial = useMemo(() => load<Session>(KEY, { entries: [], profile: null }), [resetKey, KEY]);
   const [entries, setEntries] = useState<Entry[]>(initial.entries.length ? initial.entries : [{ kind: "msg", id: GREETING_ID, role: "assistant", content: greeting(lang, userName) }]);
@@ -85,6 +92,15 @@ export function Chat({ lang, onDashboard, resetKey, userId, userName, isAdmin = 
   const [busy, setBusy] = useState<false | "thinking" | "photos">(false);
   const viaVoice = useRef(false);            // last message was spoken -> Saheli answers aloud
   const [speaking, setSpeaking] = useState(false);
+  // the message whose speaker button was tapped: "loading" while the voice is fetched, "playing" while it speaks
+  const [playing, setPlaying] = useState<{ id: string; state: "loading" | "playing" } | null>(null);
+  const toggleSpeak = (id: string, text: string) => {
+    if (playing?.id === id) { stopSpeaking(); setPlaying(null); return; }
+    setSpeaking(false);
+    setPlaying({ id, state: "loading" });
+    const ok = speak(text, lang, () => setPlaying((p) => (p?.id === id ? null : p)), () => setPlaying((p) => (p?.id === id ? { id, state: "playing" } : p)));
+    if (!ok) setPlaying(null);
+  };
   const [logOpen, setLogOpen] = useState(false);
   const [buildError, setBuildError] = useState<string>();
   const endRef = useRef<HTMLDivElement>(null);
@@ -114,7 +130,7 @@ export function Chat({ lang, onDashboard, resetKey, userId, userName, isAdmin = 
       const acts = activityFrom(res.events ?? []);
       if (acts.length) add.push({ kind: "activity", id: uid(), items: acts });
       if (res.reply) add.push({ kind: "msg", id: uid(), role: "assistant", content: res.reply });
-      if (res.reply && viaVoice.current && speak(res.reply, lang, () => setSpeaking(false))) setSpeaking(true);
+      if (res.reply && viaVoice.current && speak(res.reply, lang, () => setSpeaking(false))) { setPlaying(null); setSpeaking(true); }
       viaVoice.current = false;
       const doms = domainsFrom(res.events ?? []);
       if (doms.length) add.push({ kind: "domains", id: uid(), domains: doms });
@@ -123,13 +139,15 @@ export function Chat({ lang, onDashboard, resetKey, userId, userName, isAdmin = 
       if (res.growth_plan) add.push({ kind: "plan", id: uid(), plan: res.growth_plan });
       if (res.profile) setProfile(res.profile);
       setEntries((cur) => [...cur, ...add]);
+      if (guest && res.approval) setTimeout(() => setGate(true), 900); // she has reached the website: time to log in
     } catch (err) {
       const e = err as ApiError;
+      if (guest && e.status === 401) { setGate(true); return; } // free-trial turns used up
       setEntries((cur) => [...cur, { kind: "error", id: uid(), message: e.message, retry: e.retryable === false ? undefined : "chat", code: e.code, requestId: e.requestId }]);
     } finally {
       setBusy(false);
     }
-  }, [profile, lang]);
+  }, [profile, lang, guest]);
 
   const send = useCallback(async (text: string, extraProfile?: Profile | null) => {
     const content = text.trim();
@@ -153,7 +171,7 @@ export function Chat({ lang, onDashboard, resetKey, userId, userName, isAdmin = 
   }, [busy, run]);
 
   const voice = useVoiceInput(lang, useCallback((t: string) => { viaVoice.current = true; send(t); }, [send]));
-  const startListening = () => { stopSpeaking(); setSpeaking(false); voice.start(); };
+  const startListening = () => { stopSpeaking(); setSpeaking(false); setPlaying(null); voice.start(); };
   const allActivity = entries.flatMap((e) => (e.kind === "activity" ? e.items : []));
 
   /** Add picked photos to the tray (nothing is sent yet). */
@@ -212,6 +230,7 @@ export function Chat({ lang, onDashboard, resetKey, userId, userName, isAdmin = 
   }
 
   async function approve(entryId: string) {
+    if (guest) { setGate(true); return; }
     const entry = entries.find((e) => e.id === entryId);
     if (!entry || entry.kind !== "approval" || !profile) return;
     setBuildError(undefined);
@@ -223,7 +242,8 @@ export function Chat({ lang, onDashboard, resetKey, userId, userName, isAdmin = 
         { kind: "site", id: uid(), site },
         { kind: "msg", id: uid(), role: "assistant", content: tx(lang,
           `Aapki website live ho gayi! ${site.content.business_name} ab poori duniya ke liye khuli hai. Chaliye, ab customers tak pahunchte hain — link apne WhatsApp contacts aur status par bhejiye. Kuch badalna ho to Dashboard se bas bol dijiye.`,
-          `Your website is live! ${site.content.business_name} is now open to the world. Let's reach customers — share the link with your WhatsApp contacts and status. To change anything, just tell the Dashboard.`) }]);
+          `Your website is live! ${site.content.business_name} is now open to the world. Let's reach customers — share the link with your WhatsApp contacts and status. To change anything, just tell the Dashboard.`,
+          `आपकी website live हो गई! ${site.content.business_name} अब पूरी दुनिया के लिए खुली है। चलिए, अब customers तक पहुँचते हैं — link अपने WhatsApp contacts और status पर भेजिए। कुछ बदलना हो तो Dashboard से बस बोल दीजिए।`) }]);
     } catch (err) {
       setBuildError((err as Error).message);
       setEntries((cur) => cur.map((e) => (e.id === entryId && e.kind === "approval" ? { ...e, status: "pending" } : e)));
@@ -258,6 +278,14 @@ export function Chat({ lang, onDashboard, resetKey, userId, userName, isAdmin = 
         </div>
       </div>
 
+      {guest && (
+        <button onClick={() => setGate(true)} className="flex items-center justify-center gap-2 border-b border-saffron/30 px-4 py-2 text-[12.5px] font-semibold text-plum-700" style={{ background: "linear-gradient(90deg,#FFF6E6,#FCEFF1)" }}>
+          <Icon name="sparkle" className="size-3.5 text-saffron" />
+          {tx(lang, "Free trial chal raha hai · website banane ke liye login kijiye", "You're on the free trial · log in to build your website", "Free trial चल रहा है · website बनाने के लिए login कीजिए")}
+          <span className="underline underline-offset-2">{tx(lang, "Login", "Log in", "Login")}</span>
+        </button>
+      )}
+
       {/* timeline */}
       <main className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-5">
         <div className="mx-auto flex min-w-0 max-w-2xl flex-col gap-3">
@@ -270,13 +298,21 @@ export function Chat({ lang, onDashboard, resetKey, userId, userName, isAdmin = 
                     <div className="min-w-0 max-w-[85%] break-words rounded-2xl rounded-bl-md border border-line bg-white px-4 py-2.5 text-[15.5px] leading-relaxed shadow-card">
                       <Rich text={e.id === GREETING_ID ? greeting(lang, userName) : e.content} />
                     </div>
-                    <button onClick={() => speak(e.id === GREETING_ID ? greeting(lang, userName) : e.content, lang)} aria-label="Sunao" className="mb-1 rounded-full p-1.5 text-muted transition hover:bg-plum-50 hover:text-plum-700"><Icon name="speaker" className="size-4" /></button>
+                    <button onClick={() => toggleSpeak(e.id, e.id === GREETING_ID ? greeting(lang, userName) : e.content)}
+                      aria-label={playing?.id === e.id ? tx(lang, "Roko", "Stop", "रोकिए") : tx(lang, "Sunao", "Listen", "सुनिए")} title={playing?.id === e.id ? tx(lang, "Roko", "Stop", "रोकिए") : tx(lang, "Sunao", "Listen", "सुनिए")}
+                      className={`mb-1 grid size-8 shrink-0 place-items-center rounded-full transition ${playing?.id === e.id ? "bg-plum-700 text-ivory" : "text-muted hover:bg-plum-50 hover:text-plum-700"}`}>
+                      {playing?.id === e.id
+                        ? playing.state === "loading"
+                          ? <span className="size-3.5 animate-spin rounded-full border-2 border-ivory/40 border-t-ivory" />
+                          : <span className="size-2.5 rounded-[2px] bg-ivory" />
+                        : <Icon name="speaker" className="size-4" />}
+                    </button>
                   </div>
                 ) : (
                   <div key={e.id} className="animate-rise ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-plum-700 px-4 py-2.5 text-[15.5px] leading-relaxed text-ivory">{e.content}</div>
                 );
               case "profile": return <ProfileCard key={e.id} profile={e.profile} compact lang={lang} />;
-              case "domains": return <DomainCards key={e.id} lang={lang} domains={e.domains} onPick={(d) => send(lang === "hi" ? `Mujhe ${d} pasand hai` : `I like ${d}`)} />;
+              case "domains": return <DomainCards key={e.id} lang={lang} domains={e.domains} onPick={(d) => send(tx(lang, `Mujhe ${d} pasand hai`, `I like ${d}`, `मुझे ${d} पसंद है`))} />;
               case "photos": return (
                 <div key={e.id} className="animate-rise ml-auto w-[min(85%,320px)] overflow-hidden rounded-2xl rounded-br-md bg-plum-700 p-1.5 text-ivory">
                   <div className={`grid gap-1 ${e.photoIds.length > 1 ? "grid-cols-2" : ""}`}>
@@ -292,7 +328,7 @@ export function Chat({ lang, onDashboard, resetKey, userId, userName, isAdmin = 
               );
               case "catalog": return <CatalogReview key={e.id} lang={lang} items={e.items} done={e.done} onDone={(rows) => catalogDone(e.id, rows)} />;
               case "approval": return <ApprovalCard key={e.id} lang={lang} approval={e.approval} status={e.status} error={e.status === "pending" ? buildError : undefined}
-                onApprove={() => approve(e.id)} onDecline={() => { setEntries((cur) => cur.map((x) => (x.id === e.id && x.kind === "approval" ? { ...x, status: "declined" } : x))); send(lang === "hi" ? "Mujhe koi doosra naam chahiye" : "I'd like a different name"); }} />;
+                onApprove={() => approve(e.id)} onDecline={() => { setEntries((cur) => cur.map((x) => (x.id === e.id && x.kind === "approval" ? { ...x, status: "declined" } : x))); send(tx(lang, "Mujhe koi doosra naam chahiye", "I'd like a different name", "मुझे कोई दूसरा नाम चाहिए")); }} />;
               case "site": return <SuccessCard key={e.id} lang={lang} site={e.site} onDashboard={onDashboard} />;
               case "activity": return null; // tool calls stay in the "log" panel, not in her conversation
               case "plan": return <PlanCard key={e.id} plan={e.plan} />;
@@ -301,7 +337,7 @@ export function Chat({ lang, onDashboard, resetKey, userId, userName, isAdmin = 
                   <Notice tone="error">
                     <span className="block">{e.message}</span>
                     <span className="mt-2 flex flex-wrap items-center gap-3">
-                      {e.retry && <button onClick={retry} className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-plum-700 shadow-card"><Icon name="refresh" className="size-4" />{tx(lang, "Dobara bhejiye", "Try again")}</button>}
+                      {e.retry && <button onClick={retry} className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-plum-700 shadow-card"><Icon name="refresh" className="size-4" />{tx(lang, "Dobara bhejiye", "Try again", "दोबारा भेजिए")}</button>}
                       {e.requestId && <span className="font-mono text-[11px] text-muted">ref {e.requestId}</span>}
                     </span>
                   </Notice>
@@ -319,8 +355,8 @@ export function Chat({ lang, onDashboard, resetKey, userId, userName, isAdmin = 
             <div className="animate-rise flex items-end gap-2">
               <LogoMark size={32} />
               <div className="rounded-2xl rounded-bl-md border border-line bg-white px-4 py-3 shadow-card">
-                {busy === "photos" ? <span className="text-sm text-muted">{lang === "hi" ? "Aapke products dekh rahi hoon…" : "Looking at your photos…"}</span> :
-                  <span className="flex items-center gap-2.5 text-sm text-muted" role="status"><span className="flex gap-1">{[0, 1, 2].map((k) => <span key={k} className="size-2 animate-bounce rounded-full bg-plum-600/60" style={{ animationDelay: `${k * 0.15}s` }} />)}</span>{lang === "hi" ? "Samajh rahi hoon…" : "Thinking…"}</span>}
+                {busy === "photos" ? <span className="text-sm text-muted">{tx(lang, "Aapke products dekh rahi hoon…", "Looking at your photos…", "आपके products देख रही हूँ…")}</span> :
+                  <span className="flex items-center gap-2.5 text-sm text-muted" role="status"><span className="flex gap-1">{[0, 1, 2].map((k) => <span key={k} className="size-2 animate-bounce rounded-full bg-plum-600/60" style={{ animationDelay: `${k * 0.15}s` }} />)}</span>{tx(lang, "Samajh rahi hoon…", "Thinking…", "समझ रही हूँ…")}</span>}
               </div>
             </div>
           )}
@@ -334,12 +370,14 @@ export function Chat({ lang, onDashboard, resetKey, userId, userName, isAdmin = 
           <div className="mx-auto flex max-w-2xl items-center gap-3">
             <LogoMark size={32} />
             <div className="hidden h-4 items-center gap-1 sm:flex" aria-hidden="true">{Array.from({ length: 10 }).map((_, k) => <span key={k} className="h-full w-1 origin-center animate-bar rounded-full bg-plum-600/70" style={{ animationDelay: `${(k % 5) * 0.11}s` }} />)}</div>
-            <p className="min-w-0 flex-1 truncate text-sm font-medium text-plum-700">{lang === "hi" ? "Saheli bol rahi hai…" : "Saheli is speaking…"}</p>
-            <button onClick={() => { stopSpeaking(); setSpeaking(false); }} className="shrink-0 whitespace-nowrap rounded-xl border border-plum-100 bg-white px-3 py-1.5 text-sm font-semibold text-plum-700">{lang === "hi" ? "Roko" : "Stop"}</button>
-            <button onClick={startListening} className="shrink-0 whitespace-nowrap rounded-xl bg-plum-700 px-3 py-1.5 text-sm font-semibold text-ivory">{lang === "hi" ? "Jawab boliye" : "Reply"}</button>
+            <p className="min-w-0 flex-1 truncate text-sm font-medium text-plum-700">{tx(lang, "Saheli bol rahi hai…", "Saheli is speaking…", "सहेली बोल रही है…")}</p>
+            <button onClick={() => { stopSpeaking(); setSpeaking(false); setPlaying(null); }} className="shrink-0 whitespace-nowrap rounded-xl border border-plum-100 bg-white px-3 py-1.5 text-sm font-semibold text-plum-700">{tx(lang, "Roko", "Stop", "रोकिए")}</button>
+            <button onClick={startListening} className="shrink-0 whitespace-nowrap rounded-xl bg-plum-700 px-3 py-1.5 text-sm font-semibold text-ivory">{tx(lang, "Jawab boliye", "Reply", "जवाब बोलिए")}</button>
           </div>
         </div>
       )}
+
+      {gate && <LoginGate lang={lang} onClose={() => setGate(false)} onLogin={() => { setGate(false); onLogin?.(); }} />}
 
       {/* developer execution log: every real tool call this session, with raw input/output */}
       {logOpen && <ExecutionLog items={allActivity} onClose={() => setLogOpen(false)} isAdmin={isAdmin} />}
@@ -355,9 +393,9 @@ export function Chat({ lang, onDashboard, resetKey, userId, userName, isAdmin = 
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex h-5 items-center gap-1" aria-hidden="true">{Array.from({ length: 14 }).map((_, k) => <span key={k} className="h-full w-1 origin-center animate-bar rounded-full bg-rose/70" style={{ animationDelay: `${(k % 7) * 0.09}s` }} />)}</div>
-              <p className="mt-1 truncate text-[15px]">{voice.interim || (lang === "hi" ? "Sun rahi hoon… boliye" : "Listening… go ahead")}</p>
+              <p className="mt-1 truncate text-[15px]">{voice.interim || (tx(lang, "Sun rahi hoon… boliye", "Listening… go ahead", "सुन रही हूँ… बोलिए"))}</p>
             </div>
-            <button onClick={voice.stop} className="rounded-xl border border-line px-3 py-2 text-sm font-semibold">{lang === "hi" ? "Ho gaya" : "Done"}</button>
+            <button onClick={voice.stop} className="rounded-xl border border-line px-3 py-2 text-sm font-semibold">{tx(lang, "Ho gaya", "Done", "हो गया")}</button>
           </div>
         </div>
       )}
@@ -368,8 +406,8 @@ export function Chat({ lang, onDashboard, resetKey, userId, userName, isAdmin = 
         {staged.length > 0 && (
           <div className="animate-rise mx-auto mb-2 max-w-2xl rounded-2xl border border-line bg-white p-2.5 shadow-card">
             <div className="mb-2 flex items-center justify-between px-1 text-xs text-muted">
-              <span>{tx(lang, `${staged.length}/${MAX_PHOTOS} photos chuni · caption likhkar bhejiye`, `${staged.length}/${MAX_PHOTOS} photos selected · add a caption and send`)}</span>
-              <button type="button" onClick={() => { staged.forEach((p) => URL.revokeObjectURL(p.url)); setStaged([]); }} className="font-semibold text-rose hover:underline">{tx(lang, "Sab hatao", "Clear all")}</button>
+              <span>{tx(lang, `${staged.length}/${MAX_PHOTOS} photos chuni · caption likhkar bhejiye`, `${staged.length}/${MAX_PHOTOS} photos selected · add a caption and send`, `${staged.length}/${MAX_PHOTOS} photos चुनीं · caption लिखकर भेजिए`)}</span>
+              <button type="button" onClick={() => { staged.forEach((p) => URL.revokeObjectURL(p.url)); setStaged([]); }} className="font-semibold text-rose hover:underline">{tx(lang, "Sab hatao", "Clear all", "सब हटाइए")}</button>
             </div>
             <div className="flex gap-2 overflow-x-auto pb-1">
               {staged.map((p) => (
@@ -388,16 +426,16 @@ export function Chat({ lang, onDashboard, resetKey, userId, userName, isAdmin = 
         )}
         <form className="mx-auto flex max-w-2xl items-end gap-2" onSubmit={(ev) => { ev.preventDefault(); submit(); }}>
           <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(ev) => stagePhotos(ev.target.files)} />
-          <button type="button" onClick={() => fileRef.current?.click()} disabled={!!busy || staged.length >= MAX_PHOTOS} aria-label="Product photos"
+          <button type="button" onClick={() => (guest ? setGate(true) : fileRef.current?.click())} disabled={!!busy || staged.length >= MAX_PHOTOS} aria-label="Product photos"
             className="grid size-12 shrink-0 place-items-center rounded-2xl border border-line bg-white text-plum-700 transition hover:bg-plum-50 disabled:opacity-50"><Icon name="camera" /></button>
           <div className="flex min-h-12 flex-1 items-center rounded-2xl border border-line bg-white px-3 focus-within:border-plum-600 focus-within:ring-4 focus-within:ring-plum-100">
             <textarea rows={1} value={input} onChange={(ev) => setInput(ev.target.value)}
-              placeholder={staged.length ? tx(lang, "Caption likhiye (zaroori nahi)…", "Add a caption (optional)…") : lang === "hi" ? "Likhiye, ya mic dabakar boliye…" : "Type, or tap the mic to speak…"}
+              placeholder={staged.length ? tx(lang, "Caption likhiye (zaroori nahi)…", "Add a caption (optional)…", "Caption लिखिए (ज़रूरी नहीं)…") : tx(lang, "Likhiye, ya mic dabakar boliye…", "Type, or tap the mic to speak…", "लिखिए, या mic दबाकर बोलिए…")}
               onKeyDown={(ev) => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); submit(); } }}
               className="max-h-32 w-full resize-none bg-transparent py-3 text-[15.5px] placeholder:text-muted/80 focus:outline-none" />
             {(input.trim() || staged.length > 0) && <button type="submit" disabled={!!busy} aria-label="Bhejo" className="ml-1 grid size-9 shrink-0 place-items-center rounded-xl bg-plum-700 text-ivory disabled:opacity-50"><Icon name="send" className="size-4" /></button>}
           </div>
-          <button type="button" onClick={voice.listening ? voice.stop : startListening} disabled={!!busy} aria-label={lang === "hi" ? "Bol kar likhiye" : "Speak"}
+          <button type="button" onClick={voice.listening ? voice.stop : startListening} disabled={!!busy} aria-label={lang !== "en" ? "Bol kar likhiye" : "Speak"}
             className={`grid size-12 shrink-0 place-items-center rounded-2xl text-white shadow-lift transition disabled:opacity-50 ${voice.listening ? "bg-rose" : "bg-plum-700 hover:bg-plum-800"}`}><Icon name="mic" /></button>
         </form>
       </div>

@@ -1,7 +1,7 @@
 export interface User { id: number; email: string; name: string | null; is_admin?: boolean; }
 
 export type Role = "user" | "assistant";
-export type Lang = "hi" | "en";
+export type Lang = "hi" | "en" | "hd"; // Hinglish, English, Hindi (Devanagari)
 
 export interface ChatMessage { role: Role; content: string; }
 

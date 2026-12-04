@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../api";
-import { tx } from "../lib/i18n";
+import { LangSelect } from "./LangSelect";
+import { pick, tx } from "../lib/i18n";
 import type { Lang } from "../types";
 import { Icon } from "./Icon";
 import { LogoMark } from "./Logo";
@@ -35,11 +36,7 @@ export function SiteFooter({ lang, setLang, nav }: { lang: Lang; setLang: (l: La
         </div>
         <div>
           <p className="font-semibold text-ink">{tx(lang, "Bhasha chuniye", "Choose your language")}</p>
-          <div className="mt-3 inline-flex rounded-xl border border-line bg-white p-0.5 text-xs font-semibold" role="group" aria-label="Language">
-            {(["hi", "en"] as Lang[]).map((l) => (
-              <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l} className={`rounded-lg px-3 py-1.5 ${lang === l ? "bg-plum-700 text-ivory" : "text-muted"}`}>{l === "hi" ? "हिंदी" : "English"}</button>
-            ))}
-          </div>
+          <div className="mt-3"><LangSelect lang={lang} setLang={setLang} /></div>
           <p className="mt-2 text-xs">{tx(lang, "Saheli se aap Hindi, Hinglish ya English — kisi mein bhi baat kar sakti hain.", "You can talk to Saheli in Hindi, Hinglish or English.")}</p>
         </div>
       </div>
@@ -110,7 +107,7 @@ const ABOUT = {
 };
 
 export function About({ lang, nav }: { lang: Lang; nav: Nav }) {
-  const t = ABOUT[lang];
+  const t = pick(ABOUT, lang);
   return (
     <div className="mx-auto max-w-5xl px-5 py-12 sm:py-16">
       <p className="text-[11.5px] font-bold uppercase tracking-[.16em] text-rose">{t.eyebrow}</p>

@@ -7,6 +7,7 @@ import { Icon } from "./components/Icon";
 import { Login } from "./components/Login";
 import { Landing } from "./components/Landing";
 import { Logo } from "./components/Logo";
+import { LangSelect } from "./components/LangSelect";
 import { Notice } from "./components/ui";
 import { About, Contact, SiteFooter } from "./components/Pages";
 import { tx } from "./lib/i18n";
@@ -31,7 +32,7 @@ export default function App() {
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { save("saheli.lang", lang); document.documentElement.lang = lang === "hi" ? "hi" : "en"; }, [lang]);
+  useEffect(() => { save("saheli.lang", lang); document.documentElement.lang = lang === "en" ? "en" : "hi"; }, [lang]);
 
   // public pages have their own address (saheliai.com/#/about), so they can be shared and the back button works
   useEffect(() => {
@@ -57,9 +58,11 @@ export default function App() {
 
   useEffect(() => { if (user) api.sites().then((r) => setHasSites(r.sites.length > 0)).catch(() => {}); }, [user, view]);
 
-  // any 401 from the API (session expired) -> back to login
+  // any 401 from the API (session expired) -> back to login. A free-trial guest's 401 is handled by the chat itself.
+  const userRef = useRef(user);
+  userRef.current = user;
   useEffect(() => {
-    const onUnauth = () => { setUser(null); setView((v) => { if (v === "chat" || v === "dashboard" || v === "admin") setAfter(v); return "login"; }); };
+    const onUnauth = () => { if (!userRef.current) return; setUser(null); setView((v) => { if (v === "chat" || v === "dashboard" || v === "admin") setAfter(v); return "login"; }); };
     window.addEventListener("saheli:unauthorized", onUnauth);
     return () => window.removeEventListener("saheli:unauthorized", onUnauth);
   }, []);
@@ -73,8 +76,16 @@ export default function App() {
 
   const go = useCallback((v: Gated, voice = false) => {
     if (voice) setAutoVoice(true);
-    if (user) setView(v); else { setAfter(v); setView("login"); }
+    // the chat is open to everyone (free trial); the dashboard and admin need a login
+    if (user || v === "chat") setView(v); else { setAfter(v); setView("login"); }
   }, [user]);
+
+  /** After login, the free-trial conversation becomes hers (unless she already has one on this device). */
+  function adoptTrial(u: User) {
+    const trial = load<{ entries: unknown[] }>(sessionKey("guest"), { entries: [] });
+    if (trial.entries.length > 1 && load<{ entries: unknown[] }>(sessionKey(u.id), { entries: [] }).entries.length <= 1) save(sessionKey(u.id), trial);
+    clear(sessionKey("guest"));
+  }
 
   // "just speak": open the mic as soon as the chat is visible
   useEffect(() => {
@@ -132,12 +143,7 @@ export default function App() {
             </div>
           )}
           <nav className="ml-auto flex items-center gap-1.5">
-            <div className="flex rounded-xl border border-line bg-white p-0.5 text-xs font-semibold" role="group" aria-label="Language">
-              {(["hi", "en"] as Lang[]).map((l) => (
-                <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l} className={`rounded-lg px-2.5 py-1.5 transition ${lang === l ? "bg-plum-700 text-ivory" : "text-muted"}`}>
-                  <span className="sm:hidden">{l === "hi" ? "हिं" : "EN"}</span><span className="hidden sm:inline">{l === "hi" ? "हिंदी" : "English"}</span></button>
-              ))}
-            </div>
+            <LangSelect lang={lang} setLang={setLang} compact />
             {user ? (
               <>
                 <button onClick={() => go("dashboard")} className={`hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold sm:inline-flex ${view === "dashboard" ? "bg-plum-50 text-plum-700" : "text-muted hover:text-plum-700"}`}><Icon name="grid" className="size-4" />Dashboard</button>
@@ -186,14 +192,15 @@ export default function App() {
         </div>
       )}
 
-      {view === "home" && <Landing lang={lang} hasSites={!!user && hasSites} onStart={() => go("chat")} onVoice={() => go("chat", true)} onDashboard={() => go("dashboard")} footer={footer} />}
+      {view === "home" && <Landing lang={lang} guest={!user} hasSites={!!user && hasSites} onStart={() => go("chat")} onVoice={() => go("chat", true)} onDashboard={() => go("dashboard")} footer={footer} />}
       {(view === "about" || view === "contact") && (
         <div id="page" className="flex-1 overflow-y-auto overflow-x-hidden">
           {view === "about" ? <About lang={lang} nav={nav} /> : <Contact lang={lang} />}
           {footer}
         </div>
       )}
-      {view === "login" && <Login lang={lang} admin={after === "admin"} onMode={(a) => setAfter(a ? "admin" : "dashboard")} onDone={(u) => { setUser(u); setView(after); }} />}
+      {view === "login" && <Login lang={lang} admin={after === "admin"} onMode={(a) => setAfter(a ? "admin" : "dashboard")} onDone={(u) => { adoptTrial(u); setUser(u); setView(after); }} />}
+      {view === "chat" && !user && <Chat key="guest" resetKey={chatKey} userId={null} lang={lang} onDashboard={() => go("dashboard")} onLogin={() => { setAfter("chat"); setView("login"); }} />}
       {view === "chat" && user && <Chat key={`${user.id}-${chatKey}`} resetKey={chatKey} userId={user.id} userName={user.name} isAdmin={!!user.is_admin} lang={lang} onDashboard={() => go("dashboard")} />}
       {view === "admin" && user?.is_admin && <Admin />}
       {view === "admin" && user && !user.is_admin && <main className="mx-auto w-full max-w-md px-4 py-10"><Notice>Admins only. Log in with an email listed in ADMIN_EMAILS.</Notice></main>}

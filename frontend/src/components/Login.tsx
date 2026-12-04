@@ -7,6 +7,13 @@ import { LogoMark } from "./Logo";
 import { Button, Notice } from "./ui";
 
 const T = {
+  hd: {
+    title: "Login कीजिए", sub: "अपना email डालिए — हम एक 6-अंकों का code भेजेंगे। कोई password याद रखने की ज़रूरत नहीं।",
+    email: "Email पता", send: "Code भेजिए", codeTitle: "Code डालिए", codeSub: (e: string) => `हमने ${e} पर 6-अंकों का code भेजा है।`,
+    verify: "Login कीजिए", resend: "Code दोबारा भेजिए", resendIn: (s: number) => `${s} सेकंड में दोबारा भेज सकते हैं`, change: "Email बदलिए",
+    nameTitle: "आपका नाम?", nameSub: "सहेली आपको इसी नाम से बुलाएगी।", nameCta: "आगे बढ़िए", skip: "बाद में",
+    dev: "Dev mode: email अभी set नहीं है, इसलिए code यहाँ दिख रहा है:", privacy: "हम आपका email सिर्फ़ login और आपकी website की enquiries के लिए इस्तेमाल करते हैं।",
+  },
   hi: {
     title: "Login kijiye", sub: "Apna email daaliye — hum ek 6-digit code bhejenge. Koi password yaad rakhne ki zaroorat nahi.",
     email: "Email address", send: "Code bhejo", codeTitle: "Code daaliye", codeSub: (e: string) => `Humne ${e} par 6-digit code bheja hai.`,
@@ -43,7 +50,7 @@ export function Login({ lang, onDone, admin = false, onMode }: { lang: Lang; onD
   async function sendCode(e?: FormEvent) {
     e?.preventDefault();
     setError(undefined);
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setError(lang === "hi" ? "Sahi email daaliye (jaise naam@gmail.com)" : "Enter a valid email"); return; }
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setError(lang !== "en" ? "Sahi email daaliye (jaise naam@gmail.com)" : "Enter a valid email"); return; }
     setBusy(true);
     try {
       const r = await api.requestCode(email.trim());
@@ -59,7 +66,7 @@ export function Login({ lang, onDone, admin = false, onMode }: { lang: Lang; onD
       if (admin && !r.user.is_admin) {
         await api.logout().catch(() => {});
         setStep("email"); setCode("");
-        setError(lang === "hi" ? "Yeh email admin nahi hai. Saheli team ki admin email se login kijiye." : "This email is not an admin. Log in with a Saheli team admin email.");
+        setError(lang !== "en" ? "Yeh email admin nahi hai. Saheli team ki admin email se login kijiye." : "This email is not an admin. Log in with a Saheli team admin email.");
         return;
       }
       setUser(r.user);

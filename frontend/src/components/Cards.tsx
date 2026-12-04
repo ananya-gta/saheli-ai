@@ -65,30 +65,41 @@ export function DomainCards({ domains, onPick, lang = "hi" }: { domains: DomainO
   return (
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Eyebrow>{tx(lang, "Naam aur domain", "Name and domain")}</Eyebrow>
-        <Pill tone="leaf"><Icon name="check" className="size-3.5" />{tx(lang, "GoDaddy se live check", "Live from GoDaddy")}</Pill>
+        <Eyebrow>{tx(lang, "Aapki dukaan ke naam", "Names for your shop", "आपकी दुकान के नाम")}</Eyebrow>
+        <Pill tone="leaf"><Icon name="check" className="size-3.5" />{tx(lang, "Abhi khaali hain", "Available now", "अभी ख़ाली हैं")}</Pill>
       </div>
-      <p className="mb-3 text-sm text-muted">{lang === "en"
-        ? <>A domain is your shop's online address. Your website starts on a <b>free Saheli address</b>. Your own .com is optional — nothing has been bought.</>
-        : <>Domain = aapki online dukaan ka pata. Aapki website pehle <b>free Saheli address</b> par banegi. Apna .com optional hai — ye abhi khareede nahi gaye hain.</>}</p>
+      <p className="mb-3 text-[14.5px] leading-relaxed text-muted">{tx(lang,
+        "Jaise dukaan ka ek pata hota hai, waise hi internet par bhi hota hai. Ye naam abhi kisi ne nahi liye. Jo pasand aaye, us par dabaiye.",
+        "Just like a shop has an address, your shop needs one on the internet too. Nobody has taken these names yet. Tap the one you like.",
+        "जैसे दुकान का एक पता होता है, वैसे ही internet पर भी होता है। ये नाम अभी किसी ने नहीं लिए। जो पसंद आए, उस पर दबाइए।")}</p>
       <div className="grid gap-2">
-        {list.map((d) => (
-          <button key={d.domain} onClick={() => d.available && onPick(d.domain)} disabled={!d.available}
-            className="group flex items-center gap-3 rounded-xl border border-line px-3 py-2.5 text-left transition hover:border-plum-600/50 hover:bg-plum-50 disabled:opacity-60">
-            <Icon name="globe" className="size-5 shrink-0 text-plum-600" />
-            <span className="min-w-0 flex-1 break-all font-semibold leading-snug">{d.domain}</span>
-            {d.available ? (
-              <span className="shrink-0 whitespace-nowrap text-right text-sm">
-                <span className="font-semibold">{d.price ? `$${d.price.amount}` : ""}</span>
-                {d.price?.approx_inr ? <span className="block text-xs text-muted">≈ ₹{d.price.approx_inr.toLocaleString("en-IN")}/{tx(lang, "saal", "yr")}</span> : null}
-              </span>
-            ) : <Pill>{tx(lang, "Le liya gaya", "Taken")}</Pill>}
-            {d.available && <Icon name="arrow" className="size-4 shrink-0 text-muted transition group-hover:translate-x-0.5" />}
-          </button>
-        ))}
+        {list.map((d) => {
+          const inr = d.price?.approx_inr ?? (d.price?.currency === "INR" ? d.price.amount : null);
+          return (
+            <button key={d.domain} onClick={() => d.available && onPick(d.domain)} disabled={!d.available}
+              className="group flex items-center gap-3 rounded-xl border border-line px-3 py-2.5 text-left transition hover:border-plum-600/50 hover:bg-plum-50 disabled:opacity-60">
+              <Icon name="globe" className="size-5 shrink-0 text-plum-600" />
+              <span className="min-w-0 flex-1 break-all font-semibold leading-snug">{d.domain}</span>
+              {d.available ? (
+                inr ? <span className="shrink-0 whitespace-nowrap text-right text-sm">
+                  <span className="font-semibold">₹{Math.round(inr).toLocaleString("en-IN")}</span>
+                  <span className="block text-xs text-muted">{tx(lang, "saal bhar ka", "for a year", "साल भर का")}</span>
+                </span> : null
+              ) : <Pill>{tx(lang, "Kisi ne le liya", "Taken", "किसी ने ले लिया")}</Pill>}
+              {d.available && <Icon name="arrow" className="size-4 shrink-0 text-muted transition group-hover:translate-x-0.5" />}
+            </button>
+          );
+        })}
       </div>
-      <p className="mt-3 text-xs text-muted">{tx(lang, "Daam GoDaddy ka pehle saal ka hai (renewal alag ho sakta hai). Saheli khud domain nahi khareedti — chahein to", "Prices are GoDaddy's first-year prices (renewal may differ). Saheli never buys a domain itself — if you like, you can")}
-        {" "}<a className="font-semibold text-plum-700 underline" href={`https://www.godaddy.com/domainsearch/find?domainToCheck=${encodeURIComponent(list.find((d) => d.available)?.domain ?? list[0].domain)}`} target="_blank" rel="noopener">{tx(lang, "GoDaddy par khud dekh kar khareed sakti hain", "check and buy it on GoDaddy yourself")}</a>.</p>
+      <div className="mt-3 flex gap-2.5 rounded-xl bg-leaf/10 px-3 py-2.5 text-[13.5px] leading-relaxed text-ink">
+        <Icon name="shield" className="mt-0.5 size-4 shrink-0 text-leaf" />
+        <span>{tx(lang,
+          <>Chinta mat kijiye, <b>abhi koi paisa nahi lagega.</b> Aapki website pehle Saheli ke saath <b>bilkul free</b> banegi. Apna naam lena hai ya nahi, ye aap baad mein kabhi bhi tay kar sakti hain.</>,
+          <>Don't worry, <b>nothing costs anything right now.</b> Your website first goes live with Saheli <b>completely free</b>. You can decide about your own name any time later.</>,
+          <>चिंता मत कीजिए, <b>अभी कोई पैसा नहीं लगेगा।</b> आपकी website पहले सहेली के साथ <b>बिल्कुल मुफ़्त</b> बनेगी। अपना नाम लेना है या नहीं, ये आप बाद में कभी भी तय कर सकती हैं।</>)}</span>
+      </div>
+      <p className="mt-2 text-xs text-muted">{tx(lang, "Saheli aapka paisa kabhi khud kharch nahi karti. Ye naam GoDaddy se hain —", "Saheli never spends your money. These names come from GoDaddy —", "सहेली आपका पैसा कभी ख़ुद ख़र्च नहीं करती। ये नाम GoDaddy से हैं —")}
+        {" "}<a className="font-semibold text-plum-700 underline" href={`https://www.godaddy.com/domainsearch/find?domainToCheck=${encodeURIComponent(list.find((d) => d.available)?.domain ?? list[0].domain)}`} target="_blank" rel="noopener">{tx(lang, "wahan dekhiye", "see them there", "वहाँ देखिए")}</a>.</p>
     </Card>
   );
 }
@@ -141,6 +152,13 @@ export function CatalogReview({ items, onDone, done, lang = "hi", busy = false, 
 
 /* ---------- transparent cost breakdown + approval ---------- */
 const BUILD_STAGES: Record<Lang, { t: string; d: string }[]> = {
+  hd: [
+    { t: "आपके business के लिए design चुन रही हूँ", d: "Industry, रंग और fonts" },
+    { t: "Website का content लिख रही हूँ", d: "कहानी, products, FAQ" },
+    { t: "Photos ढूँढ और जाँच रही हूँ", d: "आपकी photos + licensed photos" },
+    { t: "Website बना रही हूँ", d: "Mobile, SEO, enquiry form" },
+    { t: "Online कर रही हूँ", d: "Secure link (HTTPS)" },
+  ],
   hi: [
     { t: "Aapke business ke liye design chun rahi hoon", d: "Industry, rang aur fonts" },
     { t: "Website ka content likh rahi hoon", d: "Kahani, products, FAQ" },

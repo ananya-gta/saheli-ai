@@ -85,3 +85,20 @@ def test_admin_stats_are_only_for_admins_and_count_usage(monkeypatch):
     again = client.get("/api/admin/stats").json()
     assert all(u["email"] != "admin@example.com" for u in again["users"])
     assert again["totals"]["users"] == body["totals"]["users"] and again["usage"]["chat"]["total"] == body["usage"]["chat"]["total"]
+
+
+def test_free_trial_guest_can_chat_but_not_build(monkeypatch):
+    seen = {}
+    def reply(history, profile=None, lang="hi"):
+        seen["lang"] = lang
+        return {"reply": "ok", "events": [], "profile": None, "approval": None, "growth_plan": None, "degraded": None}
+    monkeypatch.setattr(agent, "chat", reply)
+    client.cookies.clear()
+    r = client.post("/api/chat", json={"messages": [{"role": "user", "content": "नमस्ते"}], "lang": "hd"})
+    assert r.status_code == 200 and seen["lang"] == "hd"
+    # the website itself, photos and the dashboard still need a login
+    assert client.post("/api/sites/build", json={"slug": "trial-shop", "profile": {}}).status_code == 401
+    assert client.get("/api/sites").status_code == 401
+    # a long trial asks her to log in
+    turns = [{"role": r, "content": "hi"} for _ in range(main.GUEST_TURNS + 1) for r in ("user", "assistant")][:-1]
+    assert client.post("/api/chat", json={"messages": turns}).status_code == 401

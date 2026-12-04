@@ -110,10 +110,10 @@ def _fail(exc: Exception, label: str):
     raise err from exc
 
 
-def _drills(request: Request, user: dict):
+def _drills(request: Request, user: dict | None):
     """Admins can rehearse failures live with header X-Saheli-Fault: claude | godaddy | timeout (comma-separated)."""
     raw = request.headers.get("x-saheli-fault", "")
-    if raw and user.get("email", "").lower() in config.admin_emails():
+    if raw and user and user.get("email", "").lower() in config.admin_emails():
         log.warning("failure drill active: %s", raw)
         return resilience.set_faults({x.strip() for x in raw.split(",")})
     return None
@@ -249,20 +249,31 @@ class Message(BaseModel):
 class ChatRequest(BaseModel):
     messages: list[Message] = Field(min_length=1, max_length=80)
     profile: dict | None = None
-    lang: Literal["hi", "en"] = "hi"  # the app's language switch: only a hint for when her own language is unclear
+    lang: Literal["hi", "en", "hd"] = "hi"  # app language switch (hi = Hinglish, hd = Hindi in Devanagari): a hint only
+
+
+GUEST_TURNS = 12  # free trial: a guest can talk this many turns before she is asked to log in
 
 
 @app.post("/api/chat")
-def chat(req: ChatRequest, request: Request, user: dict = Depends(auth.current_user)):
+def chat(req: ChatRequest, request: Request, user: dict | None = Depends(auth.optional_user)):
+    """Logged-in users, or guests on the free trial. A guest gets the full conversation (profile, names, a
+    proposal); building the website, photos and the dashboard need an account, which the app asks for then."""
     missing = config.missing_settings()
     if missing:
         log.error("chat refused: missing settings %s", missing)
         raise resilience.ServiceError("claude_config", 503, resilience.MSG["claude_config"], False, "claude")
     if req.messages[-1].role != "user":
         raise HTTPException(400, "Last message must be from the user")
-    if _rate_limited(f"chat:{user['id']}", limit=120, window=3600):
+    if user is None:
+        if sum(m.role == "user" for m in req.messages) > GUEST_TURNS:
+            raise HTTPException(401, "Free trial poora hua. Aage badhne ke liye login kijiye.")
+        ip = request.client.host if request.client else "-"
+        if _rate_limited(f"chat-guest:{ip}", limit=40, window=3600):
+            raise HTTPException(429, "Bahut saari baatein ek saath. Thodi der baad try kijiye.")
+    elif _rate_limited(f"chat:{user['id']}", limit=120, window=3600):
         raise HTTPException(429, "Bahut saari baatein ek saath. Thodi der baad try kijiye.")
-    admin.track(user["id"], "chat")
+    admin.track(user["id"] if user else None, "chat" if user else "trial_chat")
     drill = _drills(request, user)
     try:
         return agent.chat([m.model_dump() for m in req.messages], req.profile, req.lang)
@@ -295,11 +306,13 @@ def tts_status():
 
 
 @app.post("/api/tts")
-def tts(req: SpeakRequest, user: dict = Depends(auth.current_user)):
-    """MP3 of the text in Saheli's neural voice; 503 tells the browser to use its own voice instead."""
-    if _rate_limited(f"tts:{user['id']}", limit=300, window=3600):
+def tts(req: SpeakRequest, request: Request, user: dict | None = Depends(auth.optional_user)):
+    """MP3 of the text in Saheli's neural voice; 503 tells the browser to use its own voice instead.
+    Free-trial guests get a small allowance so the paid voice credits can't be drained."""
+    key, limit = (f"tts:{user['id']}", 300) if user else (f"tts-guest:{request.client.host if request.client else '-'}", 25)
+    if _rate_limited(key, limit=limit, window=3600):
         raise HTTPException(429, "Bahut saari baatein ek saath. Thodi der baad try kijiye.")
-    admin.track(user["id"], "voice")
+    admin.track(user["id"] if user else None, "voice")
     try:
         audio, media_type = voice.synthesize(req.text)
     except voice.VoiceUnavailable as exc:
@@ -490,7 +503,7 @@ def add_site_photos(slug: str, req: SitePhotos, user: dict = Depends(auth.curren
 
 
 @app.get("/api/sites/{slug}/readiness")
-def site_readiness(slug: str, lang: Literal["hi", "en"] = "hi", user: dict = Depends(auth.current_user)):
+def site_readiness(slug: str, lang: Literal["hi", "en", "hd"] = "hi", user: dict = Depends(auth.current_user)):
     auth.require_owner(slug, user)
     return launch.readiness(slug, lang)
 

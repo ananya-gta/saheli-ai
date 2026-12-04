@@ -76,7 +76,7 @@ export function DemoVideo({ lang, onTry }: { lang: Lang; onTry: () => void }) {
         )}
 
         {!playing && state === "ready" && (
-          <button onClick={play} className="group absolute inset-0 block text-left" aria-label={lang === "hi" ? "Demo video chalaiye" : "Play demo video"}>
+          <button onClick={play} className="group absolute inset-0 block text-left" aria-label={lang !== "en" ? "Demo video chalaiye" : "Play demo video"}>
             <img src={POSTER} alt="" className="absolute inset-0 size-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />
             <span className="absolute bottom-3 right-3 grid size-12 place-items-center rounded-full bg-plum-700 text-ivory shadow-lift transition duration-300 group-hover:scale-110 sm:bottom-[12%] sm:left-1/2 sm:right-auto sm:size-20 sm:-translate-x-1/2">
               <span className="absolute inset-0 animate-ring rounded-full bg-plum-600/40" />
@@ -99,9 +99,9 @@ export function DemoVideo({ lang, onTry }: { lang: Lang; onTry: () => void }) {
                 {lang === "en" ? "“I make 20 kinds of pickles. I want to sell from Jaipur to all of India.”" : "“Mere paas 20 tarah ke achaar hain. Main Jaipur se poore India mein bhejna chahti hoon.”"}</p>
               {state === "missing" ? (
                 <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-black/35 p-3 backdrop-blur sm:p-3.5">
-                  <span className="min-w-0 flex-1 text-[12.5px] leading-snug text-ivory/90 sm:text-sm"><b className="block">{lang === "hi" ? "Demo video abhi upload nahi hua hai" : "The demo video hasn't been uploaded yet"}</b>
-                    <span className="text-ivory/65">{lang === "hi" ? "Poora flow bagal mein step-by-step hai." : "The full flow is listed step by step."}</span></span>
-                  <button onClick={onTry} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-ivory px-4 py-2 text-sm font-semibold text-plum-700">{lang === "hi" ? "Khud try karein" : "Try it yourself"}<Icon name="arrow" className="size-4" /></button>
+                  <span className="min-w-0 flex-1 text-[12.5px] leading-snug text-ivory/90 sm:text-sm"><b className="block">{lang !== "en" ? "Demo video abhi upload nahi hua hai" : "The demo video hasn't been uploaded yet"}</b>
+                    <span className="text-ivory/65">{lang !== "en" ? "Poora flow bagal mein step-by-step hai." : "The full flow is listed step by step."}</span></span>
+                  <button onClick={onTry} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-ivory px-4 py-2 text-sm font-semibold text-plum-700">{lang !== "en" ? "Khud try karein" : "Try it yourself"}<Icon name="arrow" className="size-4" /></button>
                 </div>
               ) : <span />}
             </div>

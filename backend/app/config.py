@@ -55,7 +55,13 @@ def site_url(slug: str) -> str:
 
 # Optional integrations (features clearly report when these are missing)
 PEXELS_API_KEY = _clean(os.getenv("PEXELS_API_KEY", ""))
-# Saheli's voice (Azure neural text-to-speech). Without a key the browser's own voice is used.
+# Saheli's voice, best first: ElevenLabs, Sarvam AI's Bulbul, Azure, then the free Piper voice.
+ELEVENLABS_API_KEY = _clean(os.getenv("ELEVENLABS_API_KEY", ""))
+ELEVENLABS_VOICE_ID = _clean(os.getenv("ELEVENLABS_VOICE_ID", ""))
+ELEVENLABS_MODEL = _clean(os.getenv("ELEVENLABS_MODEL", "eleven_flash_v2_5"))  # Hindi, lowest latency, half the credits
+SARVAM_API_KEY = _clean(os.getenv("SARVAM_API_KEY", ""))
+SARVAM_SPEAKER = _clean(os.getenv("SARVAM_SPEAKER", "ishita"))
+SARVAM_MODEL = _clean(os.getenv("SARVAM_MODEL", "bulbul:v3"))
 AZURE_SPEECH_KEY = _clean(os.getenv("AZURE_SPEECH_KEY", ""))
 AZURE_SPEECH_REGION = _clean(os.getenv("AZURE_SPEECH_REGION", "centralindia")).lower()
 TTS_VOICE = _clean(os.getenv("TTS_VOICE", "hi-IN-SwaraNeural"))

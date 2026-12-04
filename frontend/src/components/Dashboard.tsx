@@ -401,6 +401,7 @@ function AssistantCard({ slug, lang, onDone }: { slug: string; lang: Lang; onDon
 /* ---------- customer orders from the website (and AI agents) ---------- */
 const rupees = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
 const STATUS_LABEL: Record<Lang, Record<Order["status"], string>> = {
+  hd: { new: "नया", confirmed: "पक्का", delivered: "पहुँच गया", cancelled: "रद्द" },
   hi: { new: "Naya", confirmed: "Confirm", delivered: "Deliver ho gaya", cancelled: "Cancel" },
   en: { new: "New", confirmed: "Confirmed", delivered: "Delivered", cancelled: "Cancelled" },
 };

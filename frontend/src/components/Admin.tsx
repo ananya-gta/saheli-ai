@@ -4,7 +4,7 @@ import { Icon } from "./Icon";
 import { Notice } from "./ui";
 
 const USAGE_LABEL: Record<string, string> = {
-  chat: "Chat", build: "Websites built", edit: "Site edits", photos: "Photo uploads", assist: "AI assistant", voice: "Voice replies",
+  chat: "Chat", trial_chat: "Free-trial chats", build: "Websites built", edit: "Site edits", photos: "Photo uploads", assist: "AI assistant", voice: "Voice replies",
 };
 /* One hue, dark -> light (Saheli plum): this week / the biggest share always the darkest. */
 const SHADE = ["#5B1F4A", "#8A3F72", "#B97BA3", "#E3C9DA"];

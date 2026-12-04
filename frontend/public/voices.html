@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saheli Voice Picker</title>
+<style>
+:root{--bg:#FBF5EE;--card:#fff;--ink:#24161F;--muted:#75636D;--line:#E6DBCD;--plum:#5B1F4A;--plum2:#F6EEF3;--saffron:#D9963A}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px 16px 60px}
+main{max-width:760px;margin:auto}
+h1{font:600 28px/1.2 Georgia,serif;color:var(--plum)}
+h2{font-size:18px;margin:30px 0 10px}
+p.sub{color:var(--muted);margin-top:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
+label{font-size:13px;font-weight:600;color:var(--muted);display:block;margin-bottom:6px}
+select,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;background:#fff}
+textarea{min-height:70px;resize:vertical}
+.row{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}
+.row>div{flex:1;min-width:140px}
+input[type=range]{width:100%}
+.voice{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.voice:first-child{border-top:0}
+.voice b{display:block}
+.voice small{color:var(--muted)}
+.voice .meta{flex:1;min-width:0}
+button{border:0;border-radius:10px;padding:9px 14px;font:600 14px system-ui;cursor:pointer;background:var(--plum);color:#fff;white-space:nowrap}
+button.ghost{background:var(--plum2);color:var(--plum)}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:#E7F3ED;color:#2F7D5B;margin-left:6px}
+.tag.f{background:#FCEFF1;color:#B4475F}
+a{color:var(--plum);font-weight:600}
+ol{padding-left:20px}ol li{margin:6px 0}
+.empty{color:var(--muted);padding:10px 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>Saheli ki awaaz chuniye</h1>
+  <p class="sub">Neeche wala sentence har voice mein suniye. Jo sabse meethi aur natural lage, uska naam note kar lijiye.</p>
+
+  <div class="card">
+    <label for="text">Sunne wala sentence</label>
+    <select id="preset">
+      <option>Namaste! Main Saheli hoon. Aapka achaar ka business bahut accha lag raha hai. Chaliye aapki website banate hain.</option>
+      <option>नमस्ते! मैं सहेली हूँ। आपका अचार का बिज़नेस बहुत अच्छा लग रहा है। चलिए आपकी वेबसाइट बनाते हैं।</option>
+      <option>Aapki website live ho gayi hai! Pehla order aate hi aapko email milega.</option>
+      <option>Hello! I'm Saheli. Your pickle business looks wonderful. Let's build your website.</option>
+    </select>
+    <textarea id="text" style="margin-top:8px"></textarea>
+    <div class="row">
+      <div><label for="rate">Speed: <span id="rv">0.92</span></label><input id="rate" type="range" min="0.6" max="1.3" step="0.02" value="0.92"></div>
+      <div><label for="pitch">Pitch: <span id="pv">1.08</span></label><input id="pitch" type="range" min="0.8" max="1.5" step="0.02" value="1.08"></div>
+    </div>
+  </div>
+
+  <h2>1 · Is device ki voices (free, abhi suniye)</h2>
+  <p class="sub">Har browser aur phone ki voices alag hoti hain. <b>Microsoft Edge</b> mein “Swara” aur “Neerja” (natural) milti hain, Chrome mein “Google हिन्दी”, iPhone/Mac par “Lekha”.</p>
+  <div class="card" id="list"><p class="empty">Voices load ho rahi hain…</p></div>
+
+  <h2>2 · Online AI voices (sign-up ke baad free mein suniye)</h2>
+  <div class="card">
+    <ol>
+      <li><b>Sarvam AI (Bulbul)</b>: Indian, Hinglish ke liye bana. <a href="https://dashboard.sarvam.ai" target="_blank" rel="noopener">dashboard.sarvam.ai</a> → Playground → Text to Speech → Hindi. Female voices try kijiye: <b>ishita, priya, neha, pooja, kavya, shreya, ritu, simran, roopa, suhani, shruti, tanya</b>. Model <b>bulbul:v3</b> aur <b>bulbul:v4-flash</b> (Hinglish “enhi” voices) dono suniye.</li>
+      <li><b>ElevenLabs</b>: bahut natural. <a href="https://elevenlabs.io/text-to-speech/hindi" target="_blank" rel="noopener">elevenlabs.io/text-to-speech/hindi</a>, Voice Library mein “Hindi female” search kijiye.</li>
+      <li><b>Google Cloud</b>: <a href="https://cloud.google.com/text-to-speech" target="_blank" rel="noopener">cloud.google.com/text-to-speech</a>, demo box mein Hindi (India) → “Chirp3-HD” female voices.</li>
+      <li><b>Piper (abhi wali free voice)</b>: <a href="https://rhasspy.github.io/piper-samples/" target="_blank" rel="noopener">piper-samples</a> → hi_IN → priyamvada.</li>
+    </ol>
+    <p class="sub" style="margin-top:10px">Jo voice pasand aaye, mujhe bas <b>service + voice ka naam</b> bataiye (jaise “Sarvam, priya”). API key chat mein mat bhejiye; woh server ki .env mein jaati hai.</p>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const FEMALE = /swara|neerja|lekha|kalpana|heera|veena|aditi|raveena|kiyara|ananya|aarohi|female|woman|google हिन्दी|google hindi|samantha|zira|aria|jenny|sonia/i;
+const MALE = /madhur|hemant|rishi|prabhat|ravi|aarav|kunal|male|daniel|alex|david|mark|guy|ryan/i;
+$("text").value = $("preset").value;
+$("preset").onchange = () => { $("text").value = $("preset").value; };
+$("rate").oninput = () => { $("rv").textContent = $("rate").value; };
+$("pitch").oninput = () => { $("pv").textContent = $("pitch").value; };
+
+function render() {
+  const all = (speechSynthesis.getVoices() || []).filter((v) => /^(hi|en)[-_]IN/i.test(v.lang) || /hindi|हिन्दी/i.test(v.name));
+  const list = $("list");
+  if (!all.length) { list.innerHTML = '<p class="empty">Is browser mein koi Hindi/Indian voice nahi mili. Microsoft Edge ya Chrome mein kholiye.</p>'; return; }
+  all.sort((a, b) => (FEMALE.test(b.name) - FEMALE.test(a.name)) || a.lang.localeCompare(b.lang));
+  list.innerHTML = "";
+  all.forEach((v) => {
+    const row = document.createElement("div");
+    row.className = "voice";
+    const g = MALE.test(v.name) ? "" : FEMALE.test(v.name) ? '<span class="tag f">female</span>' : "";
+    const nat = /natural|neural|online|google|enhanced|premium/i.test(v.name) ? '<span class="tag">natural</span>' : "";
+    row.innerHTML = `<div class="meta"><b>${v.name.replace(/</g, "&lt;")}${g}${nat}</b><small>${v.lang}${v.localService ? " · on device" : " · online"}</small></div>`;
+    const play = document.createElement("button");
+    play.textContent = "▶ Suniye";
+    play.onclick = () => {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance($("text").value);
+      u.voice = v; u.lang = v.lang; u.rate = +$("rate").value; u.pitch = +$("pitch").value;
+      speechSynthesis.speak(u);
+    };
+    const stop = document.createElement("button");
+    stop.className = "ghost"; stop.textContent = "■";
+    stop.setAttribute("aria-label", "Stop"); stop.onclick = () => speechSynthesis.cancel();
+    row.append(play, stop);
+    list.append(row);
+  });
+}
+if ("speechSynthesis" in window) { render(); speechSynthesis.onvoiceschanged = render; }
+else $("list").innerHTML = '<p class="empty">Is browser mein voice support nahi hai.</p>';
+</script>
+</body>
+</html>
