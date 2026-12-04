@@ -72,6 +72,7 @@ export type Entry =
   | { kind: "msg"; id: string; role: Role; content: string }
   | { kind: "profile"; id: string; profile: Profile; confirmed?: boolean }
   | { kind: "domains"; id: string; domains: DomainOption[] }
+  | { kind: "photos"; id: string; photoIds: string[]; caption?: string }
   | { kind: "catalog"; id: string; items: CatalogItem[]; done?: boolean }
   | { kind: "approval"; id: string; approval: Approval; status: "pending" | "building" | "done" | "declined" }
   | { kind: "site"; id: string; site: BuildResult }

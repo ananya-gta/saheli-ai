@@ -20,6 +20,7 @@ const greeting = (lang: Lang, name?: string | null) => lang === "hi"
   : `Namaste${name ? ` ${name}` : ""}! I'm Saheli — your business partner. Together we'll take your work to the world: a name, a website, orders, everything. Let's begin — what do you make or sell?`;
 
 const GREETING_ID = "greeting"; // its text follows the language switch
+const MAX_PHOTOS = 8; // same limit as the server (catalog.MAX_PHOTOS)
 
 export const sessionKey = (userId: number) => `saheli.session.v3.${userId}`;
 interface Session { entries: Entry[]; profile: Profile | null; }
@@ -88,6 +89,11 @@ export function Chat({ lang, onDashboard, resetKey, userId, userName, isAdmin = 
   const [buildError, setBuildError] = useState<string>();
   const endRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  // photos she has picked but not sent yet (WhatsApp-style tray: remove, add more, add a caption)
+  const [staged, setStaged] = useState<{ key: string; file: File; url: string }[]>([]);
+  const stagedRef = useRef(staged);
+  stagedRef.current = staged;
+  useEffect(() => () => stagedRef.current.forEach((p) => URL.revokeObjectURL(p.url)), []);
 
   const entriesRef = useRef(entries);
   useEffect(() => { entriesRef.current = entries; save(KEY, { entries, profile }); }, [entries, profile, KEY]);
@@ -150,14 +156,39 @@ export function Chat({ lang, onDashboard, resetKey, userId, userName, isAdmin = 
   const startListening = () => { stopSpeaking(); setSpeaking(false); voice.start(); };
   const allActivity = entries.flatMap((e) => (e.kind === "activity" ? e.items : []));
 
-  async function onPhotos(files: FileList | null) {
-    if (!files?.length) return;
-    const list = Array.from(files).slice(0, 8);
+  /** Add picked photos to the tray (nothing is sent yet). */
+  function stagePhotos(files: FileList | null) {
+    if (files?.length) {
+      const room = MAX_PHOTOS - stagedRef.current.length;
+      const add = Array.from(files).filter((f) => f.type.startsWith("image/")).slice(0, Math.max(0, room))
+        .map((file) => ({ key: uid(), file, url: URL.createObjectURL(file) }));
+      if (add.length) setStaged((cur) => [...cur, ...add]);
+    }
+    if (fileRef.current) fileRef.current.value = "";
+  }
+
+  function unstage(key: string) {
+    setStaged((cur) => {
+      const gone = cur.find((p) => p.key === key);
+      if (gone) URL.revokeObjectURL(gone.url);
+      return cur.filter((p) => p.key !== key);
+    });
+  }
+
+  /** Send the tray: her photos (and caption) appear in the chat, then Saheli turns them into a catalogue. */
+  async function sendPhotos(caption: string) {
+    const list = stagedRef.current;
+    if (!list.length || busy) return;
+    const note = caption.trim();
+    setStaged([]);
+    setInput("");
     setBusy("photos");
     try {
-      const images = await Promise.all(list.map((f) => compressImage(f)));
+      const images = await Promise.all(list.map((p) => compressImage(p.file)));
+      list.forEach((p) => URL.revokeObjectURL(p.url));
       const up = await api.uploadPhotos(images);
-      const ctx = [profile?.category, profile?.business_name, profile?.city].filter(Boolean).join(", ");
+      if (up.photo_ids.length) setEntries((cur) => [...cur, { kind: "photos", id: uid(), photoIds: up.photo_ids, caption: note || undefined }]);
+      const ctx = [profile?.category, profile?.business_name, profile?.city, note && `owner's note: ${note}`].filter(Boolean).join(", ").slice(0, 500);
       const res = await api.analyze(up.photo_ids, ctx);
       if (!res.items.length) throw new Error(tx(lang, "Photos mein koi product nahi dikha. Product ko roshni mein, paas se kheenchiye.", "No product found in the photos. Take them closer, in good light."));
       setEntries((cur) => [...cur, { kind: "catalog", id: uid(), items: res.items }]);
@@ -166,9 +197,10 @@ export function Chat({ lang, onDashboard, resetKey, userId, userName, isAdmin = 
       setEntries((cur) => [...cur, { kind: "error", id: uid(), message: (err as Error).message }]);
     } finally {
       setBusy(false);
-      if (fileRef.current) fileRef.current.value = "";
     }
   }
+
+  const submit = () => { viaVoice.current = false; if (staged.length) sendPhotos(input); else send(input); };
 
   function catalogDone(entryId: string, rows: { name: string; price_inr?: number; unit?: string; photo_id: string; category: string }[]) {
     const existing = profile?.products ?? [];
@@ -245,6 +277,19 @@ export function Chat({ lang, onDashboard, resetKey, userId, userName, isAdmin = 
                 );
               case "profile": return <ProfileCard key={e.id} profile={e.profile} compact lang={lang} />;
               case "domains": return <DomainCards key={e.id} lang={lang} domains={e.domains} onPick={(d) => send(lang === "hi" ? `Mujhe ${d} pasand hai` : `I like ${d}`)} />;
+              case "photos": return (
+                <div key={e.id} className="animate-rise ml-auto w-[min(85%,320px)] overflow-hidden rounded-2xl rounded-br-md bg-plum-700 p-1.5 text-ivory">
+                  <div className={`grid gap-1 ${e.photoIds.length > 1 ? "grid-cols-2" : ""}`}>
+                    {e.photoIds.slice(0, 4).map((pid, k) => (
+                      <div key={pid} className="relative aspect-square overflow-hidden rounded-xl bg-plum-800">
+                        <img src={api.photoUrl(pid)} alt="" className="size-full object-cover" />
+                        {k === 3 && e.photoIds.length > 4 && <span className="absolute inset-0 grid place-items-center bg-black/45 text-xl font-semibold">+{e.photoIds.length - 4}</span>}
+                      </div>
+                    ))}
+                  </div>
+                  {e.caption && <p className="whitespace-pre-wrap break-words px-2.5 pb-1.5 pt-2 text-[15.5px] leading-relaxed">{e.caption}</p>}
+                </div>
+              );
               case "catalog": return <CatalogReview key={e.id} lang={lang} items={e.items} done={e.done} onDone={(rows) => catalogDone(e.id, rows)} />;
               case "approval": return <ApprovalCard key={e.id} lang={lang} approval={e.approval} status={e.status} error={e.status === "pending" ? buildError : undefined}
                 onApprove={() => approve(e.id)} onDecline={() => { setEntries((cur) => cur.map((x) => (x.id === e.id && x.kind === "approval" ? { ...x, status: "declined" } : x))); send(lang === "hi" ? "Mujhe koi doosra naam chahiye" : "I'd like a different name"); }} />;
@@ -320,15 +365,37 @@ export function Chat({ lang, onDashboard, resetKey, userId, userName, isAdmin = 
       {/* composer */}
       <div className="border-t border-line bg-ivory px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
         {voice.error && <div className="mx-auto mb-2 max-w-2xl"><Notice tone="warn">{voice.error}</Notice></div>}
-        <form className="mx-auto flex max-w-2xl items-end gap-2" onSubmit={(ev) => { ev.preventDefault(); viaVoice.current = false; send(input); }}>
-          <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(ev) => onPhotos(ev.target.files)} />
-          <button type="button" onClick={() => fileRef.current?.click()} disabled={!!busy} aria-label="Product photos"
+        {staged.length > 0 && (
+          <div className="animate-rise mx-auto mb-2 max-w-2xl rounded-2xl border border-line bg-white p-2.5 shadow-card">
+            <div className="mb-2 flex items-center justify-between px-1 text-xs text-muted">
+              <span>{tx(lang, `${staged.length}/${MAX_PHOTOS} photos chuni · caption likhkar bhejiye`, `${staged.length}/${MAX_PHOTOS} photos selected · add a caption and send`)}</span>
+              <button type="button" onClick={() => { staged.forEach((p) => URL.revokeObjectURL(p.url)); setStaged([]); }} className="font-semibold text-rose hover:underline">{tx(lang, "Sab hatao", "Clear all")}</button>
+            </div>
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {staged.map((p) => (
+                <div key={p.key} className="relative size-20 shrink-0 overflow-hidden rounded-xl border border-line">
+                  <img src={p.url} alt="" className="size-full object-cover" />
+                  <button type="button" onClick={() => unstage(p.key)} aria-label={tx(lang, "Photo hatao", "Remove photo")}
+                    className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-black/60 text-white hover:bg-black/80"><Icon name="x" className="size-3.5" /></button>
+                </div>
+              ))}
+              {staged.length < MAX_PHOTOS && (
+                <button type="button" onClick={() => fileRef.current?.click()} aria-label={tx(lang, "Aur photo jodo", "Add more photos")}
+                  className="grid size-20 shrink-0 place-items-center rounded-xl border-2 border-dashed border-line text-plum-700 hover:bg-plum-50"><Icon name="plus" className="size-6" /></button>
+              )}
+            </div>
+          </div>
+        )}
+        <form className="mx-auto flex max-w-2xl items-end gap-2" onSubmit={(ev) => { ev.preventDefault(); submit(); }}>
+          <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(ev) => stagePhotos(ev.target.files)} />
+          <button type="button" onClick={() => fileRef.current?.click()} disabled={!!busy || staged.length >= MAX_PHOTOS} aria-label="Product photos"
             className="grid size-12 shrink-0 place-items-center rounded-2xl border border-line bg-white text-plum-700 transition hover:bg-plum-50 disabled:opacity-50"><Icon name="camera" /></button>
           <div className="flex min-h-12 flex-1 items-center rounded-2xl border border-line bg-white px-3 focus-within:border-plum-600 focus-within:ring-4 focus-within:ring-plum-100">
-            <textarea rows={1} value={input} onChange={(ev) => setInput(ev.target.value)} placeholder={lang === "hi" ? "Likhiye, ya mic dabakar boliye…" : "Type, or tap the mic to speak…"}
-              onKeyDown={(ev) => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); viaVoice.current = false; send(input); } }}
+            <textarea rows={1} value={input} onChange={(ev) => setInput(ev.target.value)}
+              placeholder={staged.length ? tx(lang, "Caption likhiye (zaroori nahi)…", "Add a caption (optional)…") : lang === "hi" ? "Likhiye, ya mic dabakar boliye…" : "Type, or tap the mic to speak…"}
+              onKeyDown={(ev) => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); submit(); } }}
               className="max-h-32 w-full resize-none bg-transparent py-3 text-[15.5px] placeholder:text-muted/80 focus:outline-none" />
-            {input.trim() && <button type="submit" disabled={!!busy} aria-label="Bhejo" className="ml-1 grid size-9 shrink-0 place-items-center rounded-xl bg-plum-700 text-ivory disabled:opacity-50"><Icon name="send" className="size-4" /></button>}
+            {(input.trim() || staged.length > 0) && <button type="submit" disabled={!!busy} aria-label="Bhejo" className="ml-1 grid size-9 shrink-0 place-items-center rounded-xl bg-plum-700 text-ivory disabled:opacity-50"><Icon name="send" className="size-4" /></button>}
           </div>
           <button type="button" onClick={voice.listening ? voice.stop : startListening} disabled={!!busy} aria-label={lang === "hi" ? "Bol kar likhiye" : "Speak"}
             className={`grid size-12 shrink-0 place-items-center rounded-2xl text-white shadow-lift transition disabled:opacity-50 ${voice.listening ? "bg-rose" : "bg-plum-700 hover:bg-plum-800"}`}><Icon name="mic" /></button>
