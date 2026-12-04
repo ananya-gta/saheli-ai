@@ -68,7 +68,7 @@ export const api = {
   exportUrl: "/api/account/export",
   deleteAccount: (confirm_email: string) => post<{ deleted: boolean; websites: number; photos: number }>("/api/account/delete", { confirm_email }),
   health: () => req<{ ok: boolean; missing_settings: string[]; integrations: Record<string, boolean> }>("/api/health"),
-  chat: (messages: ChatMessage[], profile: Profile | null, lang: Lang) => post<ChatResponse>("/api/chat", { messages, profile, lang }, 130000),
+  chat: (messages: ChatMessage[], profile: Profile | null, lang: Lang, spoken = false) => post<ChatResponse>("/api/chat", { messages, profile, lang, spoken }, 130000),
   build: (slug: string, profile: Profile) => post<BuildResult>("/api/sites/build", { slug, profile }, 300000),
   uploadPhotos: (images: string[]) => post<{ photo_ids: string[]; errors: { index: number; error: string }[] }>("/api/photos", { images }),
   analyze: (photo_ids: string[], context: string) => post<{ business_guess: string; items: CatalogItem[] }>("/api/catalog/analyze", { photo_ids, context }, 150000),

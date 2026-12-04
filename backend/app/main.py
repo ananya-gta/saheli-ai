@@ -250,6 +250,7 @@ class ChatRequest(BaseModel):
     messages: list[Message] = Field(min_length=1, max_length=80)
     profile: dict | None = None
     lang: Literal["hi", "en", "hd"] = "hi"  # app language switch (hi = Hinglish, hd = Hindi in Devanagari): a hint only
+    spoken: bool = False  # her latest message came from the mic: its script says nothing about her preference
 
 
 GUEST_TURNS = 12  # free trial: a guest can talk this many turns before she is asked to log in
@@ -276,7 +277,7 @@ def chat(req: ChatRequest, request: Request, user: dict | None = Depends(auth.op
     admin.track(user["id"] if user else None, "chat" if user else "trial_chat")
     drill = _drills(request, user)
     try:
-        return agent.chat([m.model_dump() for m in req.messages], req.profile, req.lang)
+        return agent.chat([m.model_dump() for m in req.messages], req.profile, req.lang, req.spoken)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
     except Exception as exc:
@@ -309,7 +310,8 @@ def tts_status():
 def tts(req: SpeakRequest, request: Request, user: dict | None = Depends(auth.optional_user)):
     """MP3 of the text in Saheli's neural voice; 503 tells the browser to use its own voice instead.
     Free-trial guests get a small allowance so the paid voice credits can't be drained."""
-    key, limit = (f"tts:{user['id']}", 300) if user else (f"tts-guest:{request.client.host if request.client else '-'}", 25)
+    # the app asks for one sentence group at a time, so a reply is a few requests
+    key, limit = (f"tts:{user['id']}", 1200) if user else (f"tts-guest:{request.client.host if request.client else '-'}", 100)
     if _rate_limited(key, limit=limit, window=3600):
         raise HTTPException(429, "Bahut saari baatein ek saath. Thodi der baad try kijiye.")
     admin.track(user["id"] if user else None, "voice")

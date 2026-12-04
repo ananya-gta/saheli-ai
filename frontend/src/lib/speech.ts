@@ -119,24 +119,53 @@ function browserSpeak(text: string, lang: Lang, onEnd?: () => void, onStart?: ()
   return true;
 }
 
-/** Read text aloud in Saheli's voice. Returns false when nothing can speak. `onEnd` fires when speech finishes or is stopped. */
+/** Split a reply into pieces for the server voice: a short first piece so she starts talking quickly,
+ *  then sentence groups of up to ~260 characters, synthesised while the previous piece plays. */
+export function speechChunks(text: string): string[] {
+  const sentences = cleanText(text).replace(/\s+/g, " ").trim().match(/[^.!?।\n]+[.!?।]*\s*/g) ?? [];
+  const out: string[] = [];
+  for (const raw of sentences) {
+    const s = raw.trim();
+    if (!s) continue;
+    const limit = out.length <= 1 ? 140 : 260; // first piece small: time-to-first-word matters most
+    if (out.length && out[out.length - 1].length + s.length + 1 <= limit && out.length > 1) out[out.length - 1] += " " + s;
+    else out.push(s);
+  }
+  return out.slice(0, 40);
+}
+
+const fetchVoice = (piece: string) => fetch("/api/tts", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ text: piece }) }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); });
+
+/** Read text aloud in Saheli's voice. Returns false when nothing can speak. `onEnd` fires when speech finishes or is stopped.
+ *  The server voice plays piece by piece: piece 1 starts as soon as it is ready while the next two are fetched. */
 export function speak(text: string, lang: Lang = "hi", onEnd?: () => void, onStart?: () => void): boolean {
   stopSpeaking();
   if (!neural) return browserSpeak(text, lang, onEnd, onStart);
+  const pieces = speechChunks(text);
+  if (!pieces.length) { onEnd?.(); return false; }
   const mine = ++turn;
-  fetch("/api/tts", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text: cleanText(text).slice(0, 3000) }) })
-    .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); })
-    .then((blob) => {
+  const pending: (Promise<Blob> | undefined)[] = [];
+  const get = (i: number) => (i < pieces.length ? (pending[i] ??= fetchVoice(pieces[i])) : undefined);
+  get(0); get(1);
+  let started = false;
+  const playFrom = (i: number): void => {
+    if (mine !== turn) return;
+    if (i >= pieces.length) { onEnd?.(); return; }
+    get(i + 1); get(i + 2);
+    get(i)!.then((blob) => {
       if (mine !== turn) return;
       const url = URL.createObjectURL(blob);
       player = new Audio(url);
-      const done = () => { URL.revokeObjectURL(url); if (mine === turn) onEnd?.(); };
-      player.onended = done;
-      player.onerror = done;
-      return player.play().then(() => { if (mine === turn) onStart?.(); });
-    })
-    .catch(() => { if (mine === turn) browserSpeak(text, lang, onEnd, onStart); });
+      player.onended = () => { URL.revokeObjectURL(url); playFrom(i + 1); };
+      player.onerror = () => { URL.revokeObjectURL(url); playFrom(i + 1); };
+      return player.play().then(() => { if (mine === turn && !started) { started = true; onStart?.(); } });
+    }).catch(() => {
+      // the server voice failed: the device's own voice reads what is left
+      if (mine === turn) browserSpeak(pieces.slice(i).join(" "), lang, onEnd, started ? undefined : onStart);
+    });
+  };
+  playFrom(0);
   return true;
 }
 

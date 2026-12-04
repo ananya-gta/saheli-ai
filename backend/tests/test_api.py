@@ -40,7 +40,7 @@ def test_claude_outage_returns_a_friendly_structured_error(monkeypatch):
 
 def test_failure_drill_is_admin_only(monkeypatch):
     seen = {}
-    def spy(history, profile=None, lang="hi"):
+    def spy(history, profile=None, lang="hi", spoken=False):
         try:
             resilience.inject("claude"); seen["fault"] = False
         except resilience.ServiceError:
@@ -69,7 +69,7 @@ def test_contact_form_is_saved_and_mailed_to_the_platform_mailbox(monkeypatch):
 
 
 def test_admin_stats_are_only_for_admins_and_count_usage(monkeypatch):
-    def reply(history, profile=None, lang="hi"):
+    def reply(history, profile=None, lang="hi", spoken=False):
         return {"reply": "ok", "events": [], "profile": None, "approval": None, "growth_plan": None, "degraded": None}
     monkeypatch.setattr(agent, "chat", reply)
     login("stats-user@example.com")
@@ -89,13 +89,13 @@ def test_admin_stats_are_only_for_admins_and_count_usage(monkeypatch):
 
 def test_free_trial_guest_can_chat_but_not_build(monkeypatch):
     seen = {}
-    def reply(history, profile=None, lang="hi"):
-        seen["lang"] = lang
+    def reply(history, profile=None, lang="hi", spoken=False):
+        seen.update(lang=lang, spoken=spoken)
         return {"reply": "ok", "events": [], "profile": None, "approval": None, "growth_plan": None, "degraded": None}
     monkeypatch.setattr(agent, "chat", reply)
     client.cookies.clear()
-    r = client.post("/api/chat", json={"messages": [{"role": "user", "content": "नमस्ते"}], "lang": "hd"})
-    assert r.status_code == 200 and seen["lang"] == "hd"
+    r = client.post("/api/chat", json={"messages": [{"role": "user", "content": "नमस्ते"}], "lang": "hd", "spoken": True})
+    assert r.status_code == 200 and seen == {"lang": "hd", "spoken": True}
     # the website itself, photos and the dashboard still need a login
     assert client.post("/api/sites/build", json={"slug": "trial-shop", "profile": {}}).status_code == 401
     assert client.get("/api/sites").status_code == 401

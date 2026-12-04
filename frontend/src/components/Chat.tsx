@@ -125,7 +125,7 @@ export function Chat({ lang, onDashboard, onLogin, resetKey, userId, userName, i
   const run = useCallback(async (next: Entry[], extraProfile?: Profile | null) => {
     setBusy("thinking");
     try {
-      const res = await api.chat(history(next), extraProfile ?? profile, lang);
+      const res = await api.chat(history(next), extraProfile ?? profile, lang, viaVoice.current);
       const add: Entry[] = [];
       const acts = activityFrom(res.events ?? []);
       if (acts.length) add.push({ kind: "activity", id: uid(), items: acts });
