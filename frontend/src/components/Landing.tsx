@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, type LandingData, type ShowcaseSite } from "../api";
 import type { Lang } from "../types";
-import { DemoVideo, STORYBOARD } from "./DemoVideo";
+import { DemoVideo } from "./DemoVideo";
 import { Icon } from "./Icon";
 import { LogoMark } from "./Logo";
 import { ScaledFrame } from "./ScaledFrame";
@@ -478,17 +478,7 @@ export function Landing({ lang, onStart, onVoice, onDashboard, hasSites, guest =
           <h2 className="mt-2 font-display text-[34px] leading-tight sm:text-5xl">{t.vTitle}</h2>
           <p className="mt-3 text-[17px] text-muted">{t.vSub}</p>
         </div>
-        <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <DemoVideo lang={lang} onTry={onStart} />
-          <ol className="grid content-start gap-1 self-start rounded-3xl border border-line bg-white p-4 sm:p-5">
-            {pick(STORYBOARD, lang).map(([a, b], i) => (
-              <li key={a} className="flex gap-3 rounded-xl px-2 py-1.5">
-                <span className="mt-0.5 w-6 shrink-0 text-right font-display text-sm text-plum-600">{String(i + 1).padStart(2, "0")}</span>
-                <span className="text-sm"><b className="block font-semibold">{a}</b><span className="text-muted">{b}</span></span>
-              </li>
-            ))}
-          </ol>
-        </div>
+        <div className="mt-8 sm:mt-10"><DemoVideo lang={lang} onTry={onStart} /></div>
         <Tagline>{t.vTag}</Tagline>
       </section>
 

@@ -1,3 +1,4 @@
+import { tx } from "../lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import type { Lang } from "../types";
 import { Icon } from "./Icon";
@@ -65,7 +66,7 @@ export function DemoVideo({ lang, onTry }: { lang: Lang; onTry: () => void }) {
   const play = () => { setPlaying(true); requestAnimationFrame(() => ref.current?.play().catch(() => setPlaying(false))); };
 
   return (
-    <div className="relative self-start overflow-hidden rounded-[28px] border border-line bg-[#1F1219] shadow-lift">
+    <div className="relative self-start overflow-hidden rounded-2xl border sm:rounded-[28px] border-line bg-[#1F1219] shadow-lift">
       <div className="relative aspect-video w-full">
         {state === "ready" && (
           <video ref={ref} className={`absolute inset-0 size-full bg-black object-contain ${playing ? "" : "invisible"}`} controls={playing} preload="metadata"
@@ -83,8 +84,7 @@ export function DemoVideo({ lang, onTry }: { lang: Lang; onTry: () => void }) {
               <svg viewBox="0 0 24 24" className="relative ml-0.5 size-5 sm:ml-1 sm:size-9" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" /></svg>
             </span>
             <span className="absolute bottom-3 left-3 flex flex-wrap gap-1.5 text-[11px] font-semibold text-plum-700 sm:bottom-4 sm:left-4 sm:text-xs">
-              <span className="hidden rounded-full bg-plum-50 px-2.5 py-1 sm:inline">Product walkthrough</span>
-              <span className="rounded-full bg-plum-50 px-2.5 py-1">Hindi captions</span>
+              <span className="hidden rounded-full bg-plum-50 px-2.5 py-1 sm:inline">{tx(lang, "Dekhiye Saheli kaise madad karti hai", "See how Saheli helps", "देखिए सहेली कैसे मदद करती है")}</span>
               {duration && <span className="rounded-full bg-plum-50 px-2.5 py-1 font-mono">{fmt(duration)}</span>}
             </span>
           </button>
