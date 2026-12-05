@@ -14,15 +14,25 @@ import { Button, Card, Eyebrow, Notice, Pill, ScoreRing } from "./ui";
 export function Dashboard({ lang, onNew, onChat }: { lang: Lang; onNew: () => void; onChat: () => void }) {
   const [sites, setSites] = useState<SiteSummary[] | null>(null);
   const [error, setError] = useState<string>();
-  const [active, setActive] = useState<string | null>(null); // null = the list of her websites
+  const [active, setActive] = useState<string | null>(() => dashPath().slug); // null = the list of her websites
+  useEffect(() => {  // back/forward between the list and a website
+    const onPop = () => setActive(dashPath().slug);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   const refresh = useCallback(() => {
     api.sites().then((r) => setSites(r.sites)).catch((e) => setError(e.message));
   }, []);
   useEffect(refresh, [refresh]);
-  const open = (slug: string | null) => { setActive(slug); document.getElementById("dash-top")?.scrollIntoView(); };
+  const open = (slug: string | null) => {
+    setActive(slug); history.pushState(null, "", slug ? `#/dashboard/${slug}` : "#/dashboard");
+    document.getElementById("dash-top")?.scrollIntoView();
+  };
 
   const site = sites?.find((s) => s.slug === active) ?? null;
+  // a saved address for a website she no longer has: show the list
+  useEffect(() => { if (sites && active && !site) { setActive(null); history.replaceState(null, "", "#/dashboard"); } }, [sites, active, site]);
 
   return (
     <div className="flex-1 overflow-y-auto overflow-x-hidden">
@@ -82,6 +92,12 @@ export function Dashboard({ lang, onNew, onChat }: { lang: Lang; onNew: () => vo
 
 /* ---------- one website: sidebar (laptop) / bottom tabs (mobile) and five simple pages ---------- */
 type Tab = "home" | "orders" | "questions" | "write" | "grow";
+const TABS_ALL: Tab[] = ["home", "orders", "questions", "write", "grow"];
+/** #/dashboard/<site>/<page> */
+function dashPath(): { slug: string | null; tab: Tab } {
+  const [, slug, tab] = location.hash.replace(/^#\/?/, "").split("/");
+  return { slug: slug || null, tab: TABS_ALL.includes(tab as Tab) ? (tab as Tab) : "home" };
+}
 const NAV: { id: Tab; icon: string; hi: string; en: string; hd: string }[] = [
   { id: "home", icon: "store", hi: "Ghar", en: "Home", hd: "घर" },
   { id: "orders", icon: "wallet", hi: "Orders", en: "Orders", hd: "ऑर्डर" },
@@ -96,8 +112,11 @@ const waLink = (phone: string, text?: string) => `https://wa.me/${phone.replace(
 type Bubble = { from: "me" | "saheli"; text: string; ok?: boolean; upgrade?: boolean };
 
 function SiteDetail({ site, lang, onChanged, onBack }: { site: SiteSummary; lang: Lang; onChanged: () => void; onBack: () => void }) {
-  const [tab, setTabState] = useState<Tab>("home");
-  const setTab = (t: Tab) => { setTabState(t); document.getElementById("dash-top")?.scrollIntoView(); };
+  const [tab, setTabState] = useState<Tab>(() => dashPath().tab);
+  const setTab = (t: Tab) => {
+    setTabState(t); history.replaceState(null, "", `#/dashboard/${site.slug}${t === "home" ? "" : `/${t}`}`);
+    document.getElementById("dash-top")?.scrollIntoView();
+  };
   const [enquiries, setEnquiries] = useState<Enquiry[] | null>(null);
   const [orders, setOrders] = useState<{ orders: Order[]; stats: OrderStats } | null>(null);
   const [readiness, setReadiness] = useState<Readiness | null>(null);
@@ -111,9 +130,16 @@ function SiteDetail({ site, lang, onChanged, onBack }: { site: SiteSummary; lang
   const hush = useCallback(() => { stopSpeaking(); setTalking(false); }, []);
   useEffect(() => () => stopSpeaking(), []);
 
-  useEffect(() => { api.enquiries(site.slug).then((r) => setEnquiries(r.enquiries)).catch((e) => setErr(e.message)); }, [site.slug]);
+  // new orders and questions show up by themselves: every 20 s, and right away when she comes back to this tab
+  const loadEnquiries = useCallback(() => api.enquiries(site.slug).then((r) => setEnquiries(r.enquiries)).catch((e) => setErr(e.message)), [site.slug]);
   const loadOrders = useCallback(() => api.orders(site.slug).then(setOrders).catch((e) => setErr(e.message)), [site.slug]);
-  useEffect(() => { loadOrders(); const t = setInterval(loadOrders, 30000); return () => clearInterval(t); }, [loadOrders]);
+  useEffect(() => {
+    const tick = () => { if (document.visibilityState === "visible") { loadOrders(); loadEnquiries(); } };
+    loadOrders(); loadEnquiries();
+    const t = setInterval(tick, 20000);
+    document.addEventListener("visibilitychange", tick);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", tick); };
+  }, [loadOrders, loadEnquiries]);
   useEffect(() => { api.readiness(site.slug, lang).then(setReadiness).catch(() => {}); }, [site.slug, version, lang]);
 
   /* --- talk to Saheli to change the website (lives on Home, under the preview) --- */

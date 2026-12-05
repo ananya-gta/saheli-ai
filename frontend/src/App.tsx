@@ -16,7 +16,10 @@ import type { Lang, User } from "./types";
 
 type View = "home" | "about" | "contact" | "login" | "chat" | "dashboard" | "admin";
 const PUBLIC: View[] = ["home", "about", "contact"];
-const fromHash = (): View | null => { const h = location.hash.replace(/^#\/?/, ""); return h === "about" || h === "contact" || h === "admin" ? h : null; };
+// every page has its own address (#/about, #/chat, #/dashboard/<site>/<page>), so refresh and the back button keep her place
+const HASHED: View[] = ["about", "contact", "admin", "chat", "dashboard"];
+const fromHash = (): View | null => { const h = location.hash.replace(/^#\/?/, "").split("/")[0] as View; return HASHED.includes(h) ? h : null; };
+const GATED: View[] = ["dashboard", "admin"];
 type Gated = "chat" | "dashboard" | "admin";
 
 export default function App() {
@@ -36,12 +39,14 @@ export default function App() {
 
   // public pages have their own address (saheliai.com/#/about), so they can be shared and the back button works
   useEffect(() => {
-    const want = view === "about" || view === "contact" || view === "admin" ? `#/${view}` : "";
-    if (location.hash !== want) history.pushState(null, "", want || location.pathname + location.search);
+    if (view === "login") return; // keep the address she was going to; login sends her there
+    const want = HASHED.includes(view) ? `#/${view}` : "";
+    const here = location.hash.replace(/^#\/?/, "").split("/")[0];
+    if (want ? here !== view : location.hash) history.pushState(null, "", want || location.pathname + location.search); // the dashboard adds its own /<site>/<page>
     setNavOpen(false);
   }, [view]);
   useEffect(() => {
-    const onPop = () => setView((v) => fromHash() ?? (v === "about" || v === "contact" || v === "admin" ? "home" : v));
+    const onPop = () => setView(fromHash() ?? "home");
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
@@ -50,8 +55,8 @@ export default function App() {
   useEffect(() => {
     api.me().then((r) => {
       setUser(r.user);
-      if (!r.user && fromHash() === "admin") { setAfter("admin"); setView("login"); }
-      if (r.user && !fromHash() && load(sessionKey(r.user.id), { entries: [] as unknown[] }).entries.length > 1) setView("chat");
+      const h = fromHash();
+      if (!r.user && h && GATED.includes(h)) { setAfter(h as Gated); setView("login"); }
     }).catch(() => setUser(null));
     api.health().then((h) => setHealth({ ok: h.ok, missing: h.missing_settings })).catch(() => setHealth({ ok: false, missing: ["server"] }));
   }, []);
@@ -81,10 +86,20 @@ export default function App() {
   }, [user]);
 
   /** After login, the free-trial conversation becomes hers (unless she already has one on this device). */
-  function adoptTrial(u: User) {
+  function adoptTrial(u: User): boolean {
     const trial = load<{ entries: unknown[] }>(sessionKey("guest"), { entries: [] });
-    if (trial.entries.length > 1 && load<{ entries: unknown[] }>(sessionKey(u.id), { entries: [] }).entries.length <= 1) save(sessionKey(u.id), trial);
+    const adopted = trial.entries.length > 1 && load<{ entries: unknown[] }>(sessionKey(u.id), { entries: [] }).entries.length <= 1;
+    if (adopted) save(sessionKey(u.id), trial);
     clear(sessionKey("guest"));
+    return adopted;
+  }
+
+  /** Where to go after login: admin if asked; back to her chat if she was building a website there;
+   *  otherwise her dashboard if she has a website, or Saheli's chat to make her first one. */
+  async function landingAfterLogin(fromTrial: boolean): Promise<View> {
+    if (after === "admin") return "admin";
+    if (after === "chat" || fromTrial) return "chat";
+    try { return (await api.sites()).sites.length ? "dashboard" : "chat"; } catch { return "dashboard"; }
   }
 
   // "just speak": open the mic as soon as the chat is visible
@@ -199,7 +214,7 @@ export default function App() {
           {footer}
         </div>
       )}
-      {view === "login" && <Login lang={lang} admin={after === "admin"} onMode={(a) => setAfter(a ? "admin" : "dashboard")} onDone={(u) => { adoptTrial(u); setUser(u); setView(after); }} />}
+      {view === "login" && <Login lang={lang} admin={after === "admin"} onMode={(a) => setAfter(a ? "admin" : "dashboard")} onDone={async (u) => { const fromTrial = adoptTrial(u); setUser(u); setView(await landingAfterLogin(fromTrial)); }} />}
       {view === "chat" && !user && <Chat key="guest" resetKey={chatKey} userId={null} lang={lang} onDashboard={() => go("dashboard")} onLogin={() => { setAfter("chat"); setView("login"); }} />}
       {view === "chat" && user && <Chat key={`${user.id}-${chatKey}`} resetKey={chatKey} userId={user.id} userName={user.name} isAdmin={!!user.is_admin} lang={lang} onDashboard={() => go("dashboard")} />}
       {view === "admin" && user?.is_admin && <Admin />}
