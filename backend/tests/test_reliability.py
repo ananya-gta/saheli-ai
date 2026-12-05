@@ -120,3 +120,20 @@ def test_products_without_cart_get_a_whatsapp_ask_button():
     html = sitegen.render_site(content, {"whatsapp": "919829012345"}, "meera")
     assert "Ask on WhatsApp" in html and "Bridal%20lehenga" in html
     assert "Ask on WhatsApp" not in sitegen.render_site(content, {}, "meera")
+
+
+def test_a_redesign_request_gets_a_warm_answer_and_the_growth_path(slug, monkeypatch):
+    from types import SimpleNamespace
+    from app import claude
+    seen = {}
+
+    class Msgs:
+        def create(self, **kw):
+            seen["prompt"] = kw["messages"][0]["content"]
+            return SimpleNamespace(content=[SimpleNamespace(type="tool_use", input={
+                "summary": "-", "needs_bigger_change": True,
+                "not_possible": "Bahut accha idea hai! Rang, daam aur photos main abhi badal sakti hoon."})])
+    monkeypatch.setattr(claude, "client", lambda: SimpleNamespace(messages=Msgs()))
+    out = editor.edit(slug, "poori website ka design badalna hai", lang="hd", spoken=True)
+    assert out == {"ok": False, "summary": "Bahut accha idea hai! Rang, daam aur photos main abhi badal sakti hoon.", "upgrade": "airo"}
+    assert "Hinglish" in seen["prompt"] and "kar sakti hoon" in seen["prompt"] and "palette" in seen["prompt"]

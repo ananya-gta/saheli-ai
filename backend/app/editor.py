@@ -5,7 +5,7 @@
 """
 import json
 
-from . import claude, config, design, images, sitegen, sitestore, storefront
+from . import claude, config, design, images, language, sitegen, sitestore, storefront
 
 MAX_PRICE_INR = 10_00_000
 MAX_TEXT = 1200
@@ -38,8 +38,9 @@ EDIT_TOOL = {
     "description": "Apply the owner's requested change. Include ONLY fields that change.",
     "input_schema": {"type": "object", "properties": {
         **EDITABLE, **PROFILE_FIELDS,
-        "summary": {"type": "string", "description": "What you changed, one short friendly sentence in the SAME language the owner wrote in (English, or Hinglish in Roman script)"},
-        "not_possible": {"type": "string", "description": "If the request can't be done by editing text/prices/products, explain briefly in the same language the owner wrote in"},
+        "summary": {"type": "string", "description": "What you changed, one short warm sentence for her (language rules in the prompt)"},
+        "not_possible": {"type": "string", "description": "If the request can't be done by editing text, prices, products, colours or her details: a warm, simple answer for her (rules in the prompt)"},
+        "needs_bigger_change": {"type": "boolean", "description": "true when she wants something only a full website builder can do: a new layout or look, new pages or sections, moving things around, her own design, animations, a booking system, automatic online payments"},
     }, "required": ["summary"]},
 }
 
@@ -109,12 +110,26 @@ def _validated_profile(upd: dict) -> dict:
     return out
 
 
-def edit(slug: str, instruction: str) -> dict:
+def _voice_rules(instruction: str, lang: str, spoken: bool) -> str:
+    """How Saheli words her answer: like a woman friend, in the right language, without technical words."""
+    return (
+        "You are Saheli, a warm woman friend (in Hindi always use feminine forms: 'kar sakti hoon', 'badal deti hoon'). "
+        "The owner is a homemaker who knows nothing about technology. For `summary` and `not_possible`: "
+        + language.instruction(instruction, lang, spoken) + " "
+        "Never use technical words: no UI, layout, palette, scope, permission, template, section, field, server, "
+        "domain, hosting. Say 'rang'/'colours', 'design', 'website ka roop'/'the look of your website'. 1-3 short sentences. "
+        "If something is not possible, first appreciate the idea, then say what you CAN change right now "
+        "(words, prices, products, photos, colours, her WhatsApp/UPI), and set needs_bigger_change when it applies; "
+        "in that case end with one line that GoDaddy's Airo lets her shape the whole website herself, and that you "
+        "will show her the way, step by step. Never mention rules, permissions or what you are 'allowed' to do.")
+
+
+def edit(slug: str, instruction: str, lang: str = "hi", spoken: bool = False) -> dict:
     with sitestore.locked(slug):  # one edit at a time per website; verify/assist can't overwrite it midway
-        return _edit(slug, instruction)
+        return _edit(slug, instruction, lang, spoken)
 
 
-def _edit(slug: str, instruction: str) -> dict:
+def _edit(slug: str, instruction: str, lang: str = "hi", spoken: bool = False) -> dict:
     data = sitestore.load(slug)
     content = data["content"]
     current = {k: content.get(k) for k in EDITABLE if k in content}
@@ -125,10 +140,11 @@ def _edit(slug: str, instruction: str) -> dict:
             "You maintain the website of a small Indian business. The owner asked (Hindi/Hinglish/English):\n"
             f"\"{instruction}\"\n\nCurrent editable content (JSON):\n{json.dumps(current, ensure_ascii=False)}\n\n"
             "Apply exactly what she asked. Website text stays in English. Never invent prices, awards or reviews. "
-            f"Valid palettes: {', '.join(design.ARCHETYPES[content['archetype']]['palettes'])}.")}])
+            f"Valid palettes (colour themes): {', '.join(design.ARCHETYPES[content['archetype']]['palettes'])}.\n\n"
+            + _voice_rules(instruction, lang, spoken))}])
     upd = next((b.input for b in resp.content if b.type == "tool_use"), {}) or {}
     if upd.get("not_possible") and not any(k in upd for k in (*EDITABLE, *PROFILE_FIELDS)):
-        return {"ok": False, "summary": upd["not_possible"]}
+        return {"ok": False, "summary": upd["not_possible"], **({"upgrade": "airo"} if upd.get("needs_bigger_change") else {})}
 
     summary = upd.get("summary")
     prof = _validated_profile(upd)
@@ -236,28 +252,42 @@ SUMMARY_TOOL = {
     "name": "enquiry_summary",
     "description": "Summarise enquiries for the business owner.",
     "input_schema": {"type": "object", "properties": {
-        "text": {"type": "string", "description": "2-3 short sentences in friendly Hinglish (Roman script) with counts and what people want"},
-        "speech": {"type": "string", "description": "The same summary in simple Hindi, Devanagari script, for text-to-speech"},
-        "next_action": {"type": "string", "description": "One concrete suggestion in Hinglish, e.g. who to call back first"}},
+        "text": {"type": "string", "description": "2-3 short, warm sentences for the owner (language given in the prompt) with counts and what people want"},
+        "speech": {"type": "string", "description": "What Saheli reads aloud (see the prompt)"},
+        "next_action": {"type": "string", "description": "One concrete suggestion in the same language, e.g. who to call back first"}},
         "required": ["text", "speech", "next_action"]},
 }
 
 
-def summary(slug: str, rows: list[dict]) -> dict:
+OWNER_LANG = {"en": "plain, simple English", "hd": "simple Hindi in Devanagari script",
+              "hi": "Hinglish (simple Hindi in Roman letters)"}
+EMPTY = {"en": ("No customer questions yet. Put your website link on your WhatsApp status!",
+                "No customer questions yet. Put your website link on your WhatsApp status!"),
+         "hd": ("अभी तक किसी customer ने कुछ नहीं पूछा। Website का link WhatsApp status पर लगाइए!",
+                "अभी तक किसी customer ने कुछ नहीं पूछा। वेबसाइट का लिंक व्हाट्सऐप स्टेटस पर लगाइए।"),
+         "hi": ("Abhi tak kisi customer ne kuch nahi poocha. Website ka link WhatsApp status par lagaiye!",
+                "अभी तक किसी customer ने कुछ नहीं पूछा। वेबसाइट का लिंक व्हाट्सऐप स्टेटस पर लगाइए।")}
+
+
+def summary(slug: str, rows: list[dict], lang: str = "hi") -> dict:
+    """Owner-facing summary in her app language; `speech` is what Saheli reads aloud."""
     if not rows:
-        return {"text": "Abhi tak koi enquiry nahi aayi. Website ka link WhatsApp status par lagaiye!",
-                "speech": "अभी तक कोई पूछताछ नहीं आई। वेबसाइट का लिंक व्हाट्सऐप स्टेटस पर लगाइए।", "next_action": "", "count": 0}
+        text, speech = EMPTY.get(lang, EMPTY["hi"])
+        return {"text": text, "speech": speech, "next_action": "", "count": 0}
     slim = [{k: r.get(k) for k in ("name", "interest", "message", "date", "channel", "received_at")} for r in rows[:30]]
     model = config.CLAUDE_FAST_MODEL or config.CLAUDE_MODEL
+    speech = "the same text" if lang == "en" else "the same summary in simple Hindi, Devanagari script"
+    ask = (f"Write `text` and `next_action` in {OWNER_LANG.get(lang, OWNER_LANG['hi'])}, warm and simple, no technical words; "
+           f"`speech` = {speech}, for reading aloud.\nEnquiries (newest first):\n" + json.dumps(slim, ensure_ascii=False))
     try:
         resp = claude.client().messages.create(
             model=model, max_tokens=800, tools=[SUMMARY_TOOL], tool_choice={"type": "tool", "name": "enquiry_summary"},
-            messages=[{"role": "user", "content": "Enquiries (newest first):\n" + json.dumps(slim, ensure_ascii=False)}])
+            messages=[{"role": "user", "content": ask}])
     except Exception:
         if model == config.CLAUDE_MODEL:
             raise
         resp = claude.client().messages.create(  # fast model unavailable on this account -> main model
             model=config.CLAUDE_MODEL, max_tokens=800, tools=[SUMMARY_TOOL], tool_choice={"type": "tool", "name": "enquiry_summary"},
-            messages=[{"role": "user", "content": "Enquiries (newest first):\n" + json.dumps(slim, ensure_ascii=False)}])
+            messages=[{"role": "user", "content": ask}])
     out = next((b.input for b in resp.content if b.type == "tool_use"), None) or {}
     return {**out, "count": len(rows)}

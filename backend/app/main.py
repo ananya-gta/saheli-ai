@@ -461,6 +461,8 @@ def list_sites(user: dict = Depends(auth.current_user)):
 
 class EditRequest(BaseModel):
     instruction: str = Field(min_length=2, max_length=600)
+    lang: Literal["hi", "en", "hd"] = "hi"
+    spoken: bool = False
 
 
 @app.post("/api/sites/{slug}/edit")
@@ -470,7 +472,7 @@ def edit_site(slug: str, req: EditRequest, user: dict = Depends(auth.current_use
     if not _site_exists(slug):
         raise HTTPException(404, "Website not found")
     try:
-        return editor.edit(slug, req.instruction)
+        return editor.edit(slug, req.instruction, req.lang, req.spoken)
     except Exception as exc:
         _fail(exc, "Edit error")
 
@@ -521,6 +523,7 @@ def site_verify(slug: str, user: dict = Depends(auth.current_user)):
 class AssistRequest(BaseModel):
     task: Literal["instagram", "whatsapp", "festival", "order_confirmation", "improve", "custom"]
     request: str = Field(default="", max_length=600)
+    lang: Literal["hi", "en", "hd"] = "hi"
 
 
 @app.post("/api/sites/{slug}/assist")
@@ -532,7 +535,7 @@ def site_assist(slug: str, req: AssistRequest, user: dict = Depends(auth.current
     if _rate_limited(f"assist:{user['id']}", limit=30, window=3600):
         raise HTTPException(429, "Thodi der baad try kijiye")
     try:
-        return launch.assist(slug, req.task, req.request)
+        return launch.assist(slug, req.task, req.request, req.lang)
     except Exception as exc:
         _fail(exc, "Assistant error")
 
@@ -596,12 +599,12 @@ def list_enquiries(slug: str, user: dict = Depends(auth.current_user)):
 
 
 @app.get("/api/sites/{slug}/summary")
-def enquiry_summary(slug: str, user: dict = Depends(auth.current_user)):
+def enquiry_summary(slug: str, lang: Literal["hi", "en", "hd"] = "hi", user: dict = Depends(auth.current_user)):
     auth.require_owner(slug, user)
     if not _site_exists(slug):
         raise HTTPException(404, "Website not found")
     try:
-        return editor.summary(slug, enquiries.load(slug))
+        return editor.summary(slug, enquiries.load(slug), lang)
     except Exception as exc:
         _fail(exc, "Summary error")
 

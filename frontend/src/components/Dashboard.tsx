@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { compressImage } from "../lib/image";
 import { tx } from "../lib/i18n";
-import { speak, useVoiceInput } from "../lib/speech";
+import { speak, stopSpeaking, useVoiceInput } from "../lib/speech";
 import type { AssistOutput, AssistTask, CatalogItem, Enquiry, Lang, Order, OrderStats, Readiness, SiteSummary } from "../types";
 import { CatalogReview } from "./Cards";
+import { AiroGuide } from "./AiroGuide";
+import { GrowthLadder, type Step } from "./GrowthLadder";
 import { Icon } from "./Icon";
 import { ScaledFrame } from "./ScaledFrame";
 import { Button, Card, Eyebrow, Notice, Pill, ScoreRing } from "./ui";
@@ -95,7 +97,13 @@ function SiteDetail({ site, lang, onChanged }: { site: SiteSummary; lang: Lang; 
   const [loadingSummary, setLoadingSummary] = useState(false);
   const [instruction, setInstruction] = useState("");
   const [editing, setEditing] = useState(false);
-  const [editResult, setEditResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [editResult, setEditResult] = useState<{ ok: boolean; text: string; upgrade?: boolean } | null>(null);
+  const [growFocus, setGrowFocus] = useState<Step>("name");
+  // Saheli reads results aloud; she can always stop it
+  const [talking, setTalking] = useState(false);
+  const say = useCallback((text: string) => { if (speak(text, lang, () => setTalking(false))) setTalking(true); }, [lang]);
+  const hush = () => { stopSpeaking(); setTalking(false); };
+  useEffect(() => () => stopSpeaking(), []);
   const [frameKey, setFrameKey] = useState(0);
   const [err, setErr] = useState<string>();
   const [copied, setCopied] = useState(false);
@@ -111,22 +119,24 @@ function SiteDetail({ site, lang, onChanged }: { site: SiteSummary; lang: Lang; 
 
   async function listen() {
     setLoadingSummary(true); setErr(undefined);
-    try { const s = await api.summary(site.slug); setSummary(s); speak(s.speech || s.text, lang); }
+    try { const s = await api.summary(site.slug, lang); setSummary(s); say(s.speech || s.text); }
     catch (e) { setErr((e as Error).message); }
     finally { setLoadingSummary(false); }
   }
 
-  const doEdit = useCallback(async (text: string) => {
+  const doEdit = useCallback(async (text: string, spoken = false) => {
     const t = text.trim();
     if (!t) return;
     setEditing(true); setEditResult(null);
     try {
-      const r = await api.edit(site.slug, t);
-      setEditResult({ ok: r.ok, text: r.summary });
-      if (r.ok) { setInstruction(""); setFrameKey((k) => k + 1); onChanged(); bump(); speak(r.summary, lang); }
+      const r = await api.edit(site.slug, t, lang, spoken);
+      const upgrade = r.upgrade === "airo" || (!r.ok && /airo/i.test(r.summary)); // she was pointed to Airo, even if the flag was missed
+      setEditResult({ ok: r.ok, text: r.summary, upgrade });
+      if (upgrade) { setGrowFocus("design"); say(r.summary); }
+      if (r.ok) { setInstruction(""); setFrameKey((k) => k + 1); onChanged(); bump(); say(r.summary); }
     } catch (e) { setEditResult({ ok: false, text: (e as Error).message }); }
     finally { setEditing(false); }
-  }, [site.slug, onChanged, bump, lang]);
+  }, [site.slug, onChanged, bump, lang, say]);
 
   /** Her own product photos: pick -> Saheli reads them -> she checks names and prices -> they go on the site. */
   async function onPhotos(files: FileList | null) {
@@ -164,11 +174,19 @@ function SiteDetail({ site, lang, onChanged }: { site: SiteSummary; lang: Lang; 
     }
   }
 
-  const voice = useVoiceInput(lang, useCallback((t: string) => { setInstruction(t); doEdit(t); }, [doEdit]));
+  const voice = useVoiceInput(lang, useCallback((t: string) => { setInstruction(t); doEdit(t, true); }, [doEdit]));
   const mcp = site.mcp_url;
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)]">
+      {talking && (
+        <div className="animate-rise fixed inset-x-0 bottom-4 z-40 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 rounded-full border border-plum-100 bg-white py-2 pl-4 pr-2 shadow-lift" role="status">
+          <span className="flex h-4 items-center gap-0.5" aria-hidden="true">{[0, 1, 2, 3].map((k) => <span key={k} className="h-full w-1 origin-center animate-bar rounded-full bg-plum-600/70" style={{ animationDelay: `${k * 0.12}s` }} />)}</span>
+          <span className="text-sm font-medium text-plum-700">{tx(lang, "Saheli bol rahi hai…", "Saheli is speaking…", "सहेली बोल रही है…")}</span>
+          <button onClick={hush} className="flex items-center gap-1.5 rounded-full bg-plum-700 px-3.5 py-1.5 text-sm font-semibold text-ivory">
+            <span className="size-2.5 rounded-[2px] bg-ivory" />{tx(lang, "Roko", "Stop", "रोकिए")}</button>
+        </div>
+      )}
       <div className="space-y-4">
         <Card className="overflow-hidden !p-0">
           <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
@@ -185,13 +203,15 @@ function SiteDetail({ site, lang, onChanged }: { site: SiteSummary; lang: Lang; 
           <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); doEdit(instruction); }}>
             <input ref={editRef} value={voice.listening ? voice.interim : instruction} onChange={(e) => setInstruction(e.target.value)} placeholder={voice.listening ? tx(lang, "Sun rahi hoon…", "Listening…") : tx(lang, "Kya badalna hai?", "What should change?")}
               className="min-h-11 min-w-0 flex-1 rounded-xl border border-line px-3 text-[15px] focus:border-plum-600 focus:outline-none focus:ring-4 focus:ring-plum-100" />
-            <button type="button" onClick={voice.listening ? voice.stop : voice.start} aria-label="Bolkar batayein"
+            <button type="button" onClick={voice.listening ? voice.stop : () => { hush(); voice.start(); }} aria-label="Bolkar batayein"
               className={`grid size-11 place-items-center rounded-xl text-white ${voice.listening ? "bg-rose" : "bg-plum-700"}`}><Icon name="mic" /></button>
             <Button type="submit" loading={editing} disabled={!instruction.trim()}>{tx(lang, "Badlo", "Change")}</Button>
           </form>
           {voice.error && <div className="mt-2"><Notice tone="warn">{voice.error}</Notice></div>}
           {editing && <div className="skeleton mt-3 h-10 rounded-xl" />}
-          {editResult && <div className="mt-3"><Notice tone={editResult.ok ? "info" : "warn"}>{editResult.text}</Notice></div>}
+          {editResult && <div className="mt-3"><Notice tone={editResult.ok || editResult.upgrade ? "info" : "warn"}>{editResult.text}
+            {editResult.upgrade && <span className="block"><AiroGuide lang={lang} site={site} onOpen={hush} /></span>}
+          </Notice></div>}
         </Card>
 
         <Card>
@@ -214,6 +234,7 @@ function SiteDetail({ site, lang, onChanged }: { site: SiteSummary; lang: Lang; 
       <div className="space-y-4">
         <OrdersCard slug={site.slug} lang={lang} onChanged={bump} />
         <ReadinessCard slug={site.slug} lang={lang} version={version} onChanged={bump} onStep={onStep} />
+        <GrowthLadder lang={lang} slug={site.slug} focus={growFocus} />
         <Card>
           <div className="flex items-center justify-between gap-2">
             <div><Eyebrow tone="saffron">Enquiries</Eyebrow><p className="font-display text-2xl">{enquiries?.length ?? "–"}</p></div>
@@ -339,7 +360,7 @@ function AssistantCard({ slug, lang, onDone }: { slug: string; lang: Lang; onDon
   async function run(task: AssistTask, request = "") {
     setBusy(task); setErr(undefined);
     try {
-      const o = await api.assist(slug, task, request);
+      const o = await api.assist(slug, task, request, lang);
       setOut({ task, output: o });
       setHistory((h) => [{ task, output: o, created_at: new Date().toISOString() }, ...h]);
       if (task === "custom") setCustom("");

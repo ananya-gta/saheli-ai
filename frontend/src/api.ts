@@ -74,14 +74,14 @@ export const api = {
   analyze: (photo_ids: string[], context: string) => post<{ business_guess: string; items: CatalogItem[] }>("/api/catalog/analyze", { photo_ids, context }, 150000),
   sites: () => req<{ sites: SiteSummary[] }>("/api/sites"),
   enquiries: (slug: string) => req<{ enquiries: Enquiry[] }>(`/api/sites/${slug}/enquiries`),
-  summary: (slug: string) => req<{ text: string; speech: string; next_action: string; count: number }>(`/api/sites/${slug}/summary`, undefined, 90000),
-  edit: (slug: string, instruction: string) => post<{ ok: boolean; summary: string; changed?: string[] }>(`/api/sites/${slug}/edit`, { instruction }, 180000),
+  summary: (slug: string, lang: Lang = "hi") => req<{ text: string; speech: string; next_action: string; count: number }>(`/api/sites/${slug}/summary?lang=${lang}`, undefined, 90000),
+  edit: (slug: string, instruction: string, lang: Lang = "hi", spoken = false) => post<{ ok: boolean; summary: string; changed?: string[]; upgrade?: "airo" }>(`/api/sites/${slug}/edit`, { instruction, lang, spoken }, 180000),
   photoUrl: (id: string) => `/api/photos/${id}`,
   readiness: (slug: string, lang: Lang) => req<Readiness>(`/api/sites/${slug}/readiness?lang=${lang}`),
   addPhotos: (slug: string, items: { photo_id: string; name: string; price_inr?: number; unit?: string; description?: string }[]) =>
     post<{ ok: boolean; summary: string }>(`/api/sites/${slug}/photos`, { items }, 180000),
   verify: (slug: string) => post<Verification>(`/api/sites/${slug}/verify`, {}),
-  assist: (slug: string, task: AssistTask, request = "") => post<AssistOutput>(`/api/sites/${slug}/assist`, { task, request }, 120000),
+  assist: (slug: string, task: AssistTask, request = "", lang: Lang = "hi") => post<AssistOutput>(`/api/sites/${slug}/assist`, { task, request, lang }, 120000),
   marketing: (slug: string) => req<{ items: { task: string; output: AssistOutput; created_at: string }[] }>(`/api/sites/${slug}/marketing`),
   orders: (slug: string) => req<{ orders: Order[]; stats: OrderStats }>(`/api/sites/${slug}/orders`),
   updateOrder: (slug: string, id: number, patch: Partial<Pick<Order, "status" | "payment_status">>) =>

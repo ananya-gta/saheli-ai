@@ -103,9 +103,22 @@ let turn = 0; // a newer speak/stop cancels an older request still in flight
 
 const cleanText = (text: string) => text.replace(/\*\*/g, "").replace(/https?:\/\/\S+/g, "link").replace(/\p{Extended_Pictographic}/gu, "");
 
-function browserSpeak(text: string, lang: Lang, onEnd?: () => void, onStart?: () => void): boolean {
+const HINGLISH = /\b(hai|hain|hoon|aap|aapka|aapki|aapke|kya|nahi|mein|main|karo|kijiye|chaliye|accha|bahut|ji|kar|ke|ki|ka|ko|se|bhi|ab|toh)\b/gi;
+
+/** Which voice a reply needs, from its own words (her reply can be in another language than the app's):
+ *  Devanagari -> Hindi; Roman text with several everyday Hindi words -> Hindi (Hinglish); otherwise English. */
+export function speechLangOf(text: string, fallback: Lang): Lang {
+  if (/[\u0900-\u097F]/.test(text)) return "hd";
+  const words = text.split(/\s+/).filter(Boolean).length;
+  if (!words) return fallback;
+  const hindi = (text.match(HINGLISH) ?? []).length;
+  return hindi >= 2 && hindi / words >= 0.12 ? "hi" : /[a-z]/i.test(text) ? "en" : fallback;
+}
+
+function browserSpeak(text: string, appLang: Lang, onEnd?: () => void, onStart?: () => void): boolean {
   if (typeof window === "undefined" || !window.speechSynthesis) { onEnd?.(); return false; }
   window.speechSynthesis.cancel();
+  const lang = speechLangOf(text, appLang);
   const u = new SpeechSynthesisUtterance(cleanText(text));
   const voice = saheliVoice(lang);
   u.lang = voice?.lang ?? (lang !== "en" ? "hi-IN" : "en-IN");

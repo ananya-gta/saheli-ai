@@ -56,42 +56,43 @@ def readiness(slug: str, lang: str = "hi") -> dict:
     cx_ok = verified and all(vchecks.get(k) for k in ("mobile_ready", "has_title", "enquiry_form"))
 
     def item(label, done, points, tip=None, action=None):
-        tip = tip and tip[1 if lang == "en" else 0]
+        # tips are (Hinglish, English, Devanagari Hindi)
+        tip = tip and (tip[1] if lang == "en" else tip[2] if lang == "hd" and len(tip) > 2 else tip[0])
         return {"label": label, "done": bool(done), "points": points, "tip": None if done else tip, "action": None if done else action}
 
     sections = [
         ("Business identity", [
             item("Business name and identity", c.get("business_name") and c.get("tagline_en"), 5),
-            item("Product and service listings", len(products) >= 1, 5, ("'Photos jodo' dabakar products jodiye", "Tap 'Add photos' to add products"), "photos"),
+            item("Product and service listings", len(products) >= 1, 5, ("'Photos jodo' dabakar products jodiye", "Tap 'Add photos' to add products", "'Photos जोड़ो' दबाकर products जोड़िए"), "photos"),
             item("Accurate product pricing", products and all(x.get("price_inr") for x in products), 5,
-                 ("Kuch products ka price missing hai — 'Website badlo' mein boliye: 'X ka price 250 kar do'", "Some prices are missing — tell 'Change website': 'Set the price of X to 250'"), "edit"),
+                 ("Kuch products ka price missing hai — 'Website badlo' mein boliye: 'X ka price 250 kar do'", "Some prices are missing — tell 'Change website': 'Set the price of X to 250'", "कुछ products का दाम नहीं है — 'Website बदलो' में बोलिए: 'X का दाम 250 कर दो'"), "edit"),
             item("Business story and description", c.get("story_en"), 5),
             item("Contact and delivery information", (p.get("whatsapp") or p.get("email")) and (p.get("delivery_area") or p.get("city")), 4,
-                 ("'Website badlo' mein boliye: 'Hum poore Jaipur mein deliver karte hain'", "Tell 'Change website': 'We deliver across Jaipur'"), "edit"),
+                 ("'Website badlo' mein boliye: 'Hum poore Jaipur mein deliver karte hain'", "Tell 'Change website': 'We deliver across Jaipur'", "'Website बदलो' में बोलिए: 'हम पूरे जयपुर में deliver करते हैं'"), "edit"),
         ]),
         ("Online presence", [
             item("Website published", (config.SITES_DIR / slug / "index.html").exists(), 10),
-            item("Verified live by Saheli", verified, 5, ("Website check nahi ho paayi — dobara check kijiye", "The live check failed — run it again"), "verify"),
-            item("Website performance and HTTPS", https and fast, 5, ("Secure link (HTTPS) apne aap lagta hai", "The secure link (HTTPS) is set up automatically")),
-            item("Own .com domain connected", custom_domain, 5, ("Apna .com baad mein jod sakti hain — kharidna sirf aapki manzoori se", "You can add your own .com later — only with your approval"), "domain"),
+            item("Verified live by Saheli", verified, 5, ("Website check nahi ho paayi — dobara check kijiye", "The live check failed — run it again", "Website जाँच नहीं हो पाई — दोबारा जाँचिए"), "verify"),
+            item("Website performance and HTTPS", https and fast, 5, ("Secure link (HTTPS) apne aap lagta hai", "The secure link (HTTPS) is set up automatically", "सुरक्षित link अपने आप लगता है")),
+            item("Own .com domain connected", custom_domain, 5, ("Apna .com baad mein jod sakti hain — kharidna sirf aapki manzoori se", "You can add your own .com later — only with your approval", "अपना .com बाद में जोड़ सकती हैं — ख़रीदना सिर्फ़ आपकी मंज़ूरी से"), "domain"),
         ]),
         ("Customer ordering", [
-            item("WhatsApp ordering setup", p.get("whatsapp"), 7, ("'Website badlo' mein boliye: 'Mera WhatsApp number 98XXXXXXXX hai'", "Tell 'Change website': 'My WhatsApp number is 98XXXXXXXX'"), "edit"),
-            item("UPI payment setup", p.get("upi_id"), 7, ("'Website badlo' mein boliye: 'Mera UPI ID naam@okaxis hai'", "Tell 'Change website': 'My UPI ID is name@okaxis'"), "edit"),
-            item("Enquiries also arrive by email", mailer.enabled(), 6, ("Tab tak saari enquiries yahin dashboard mein dikhti hain", "Until then, every enquiry shows here on the dashboard")),
+            item("WhatsApp ordering setup", p.get("whatsapp"), 7, ("'Website badlo' mein boliye: 'Mera WhatsApp number 98XXXXXXXX hai'", "Tell 'Change website': 'My WhatsApp number is 98XXXXXXXX'", "'Website बदलो' में बोलिए: 'मेरा WhatsApp नंबर 98XXXXXXXX है'"), "edit"),
+            item("UPI payment setup", p.get("upi_id"), 7, ("'Website badlo' mein boliye: 'Mera UPI ID naam@okaxis hai'", "Tell 'Change website': 'My UPI ID is name@okaxis'", "'Website बदलो' में बोलिए: 'मेरा UPI ID naam@okaxis है'"), "edit"),
+            item("Enquiries also arrive by email", mailer.enabled(), 6, ("Tab tak saari enquiries yahin dashboard mein dikhti hain", "Until then, every enquiry shows here on the dashboard", "तब तक सारे सवाल यहीं dashboard में दिखते हैं")),
             item("Customer-facing checks pass (mobile, title, enquiry form)", cx_ok, 4,
-                 ("Live check mein kuch kami mili — dobara check kijiye", "The live check found a gap — run it again"), "verify"),
+                 ("Live check mein kuch kami mili — dobara check kijiye", "The live check found a gap — run it again", "जाँच में कुछ कमी मिली — दोबारा जाँचिए"), "verify"),
             item("First customer order received", orders.stats(slug)["count"] > 0, 5,
-                 ("Website ka link 5 purane customers ko WhatsApp par bhejiye — pehla order yahin dikhega", "Send your website link to 5 customers on WhatsApp — the first order shows here"), "share"),
+                 ("Website ka link 5 purane customers ko WhatsApp par bhejiye — pehla order yahin dikhega", "Send your website link to 5 customers on WhatsApp — the first order shows here", "Website का link 5 पुराने customers को WhatsApp पर भेजिए — पहला order यहीं दिखेगा"), "share"),
         ]),
         ("Trust", [
-            item("Original product photographs", owner_photos, 8, ("'Photos jodo' dabakar apne products ki asli photos lagaiye", "Tap 'Add photos' to put your real product photos on the site"), "photos"),
-            item("Real customer words", p.get("testimonials"), 4, ("'Website badlo' mein boliye: 'Priya ne kaha: …'", "Tell 'Change website': 'Priya said: …'"), "edit"),
+            item("Original product photographs", owner_photos, 8, ("'Photos jodo' dabakar apne products ki asli photos lagaiye", "Tap 'Add photos' to put your real product photos on the site", "'Photos जोड़ो' दबाकर अपने products की असली photos लगाइए"), "photos"),
+            item("Real customer words", p.get("testimonials"), 4, ("'Website badlo' mein boliye: 'Priya ne kaha: …'", "Tell 'Change website': 'Priya said: …'", "'Website बदलो' में बोलिए: 'प्रिया ने कहा: …'"), "edit"),
             item("Visible to AI assistants (MCP)", (config.SITES_DIR / slug / ".well-known" / "agent-card.json").exists(), 3),
         ]),
         ("Marketing", [
-            item("Launch announcements and promotional content", data.get("marketing"), 6, ("Assistant se Instagram posts ya WhatsApp message banwaiye", "Ask the assistant for Instagram posts or a WhatsApp message"), "assist"),
-            item("Growth plan", p.get("has_growth_plan") or data.get("growth_plan"), 4, ("Nayi baatcheet mein Saheli se growth plan maangiye", "Ask Saheli for a growth plan in a new chat"), "chat"),
+            item("Launch announcements and promotional content", data.get("marketing"), 6, ("Assistant se Instagram posts ya WhatsApp message banwaiye", "Ask the assistant for Instagram posts or a WhatsApp message", "सहेली से Instagram posts या WhatsApp संदेश लिखवाइए"), "assist"),
+            item("Growth plan", p.get("has_growth_plan") or data.get("growth_plan"), 4, ("Nayi baatcheet mein Saheli se growth plan maangiye", "Ask Saheli for a growth plan in a new chat", "नई बातचीत में सहेली से आगे की योजना माँगिए"), "chat"),
         ]),
     ]
     out, total, got = [], 0, 0
@@ -117,6 +118,11 @@ def _message(owner: str | None, live: bool, nxt: dict | None, score: int, lang: 
         if not nxt:
             return head + " Everything is ready. Now share the link with as many customers as you can."
         return f"{head} Next step: {nxt['tip'] or nxt['label']}."
+    if lang == "hd":
+        head = (f"{owner} जी, आपकी website live है!" if owner else "आपकी website live है!") if live else "Website बन गई है — बस जाँच बाक़ी है।"
+        if not nxt:
+            return head + " सब कुछ तैयार है। अब link ज़्यादा से ज़्यादा customers तक पहुँचाइए।"
+        return f"{head} अगला क़दम: {nxt['tip'] or nxt['label']}।"
     who = f"{owner} ji" if owner else "Aapki"
     head = (f"{who}, aapki website live hai!" if owner else "Aapki website live hai!") if live else \
         (f"{who}, website ban gayi hai — bas live check baaki hai." if owner else "Website ban gayi hai — bas live check baaki hai.")
@@ -138,15 +144,15 @@ ASSIST_TOOL = {
     "name": "assistant_output",
     "description": "Return ready-to-use content for the business owner.",
     "input_schema": {"type": "object", "properties": {
-        "title": {"type": "string", "description": "Short Hinglish title"},
+        "title": {"type": "string", "description": "Short title in the owner's language (see the prompt)"},
         "items": {"type": "array", "minItems": 1, "maxItems": 8, "items": {"type": "object", "properties": {
             "heading": {"type": "string"}, "text": {"type": "string", "description": "Ready to copy-paste"}}, "required": ["heading", "text"]}},
-        "tip": {"type": "string", "description": "One practical Hinglish tip"}},
+        "tip": {"type": "string", "description": "One practical tip in the owner's language"}},
         "required": ["title", "items"]},
 }
 
 
-def assist(slug: str, task: str, request: str = "") -> dict:
+def assist(slug: str, task: str, request: str = "", lang: str = "hi") -> dict:
     data = sitestore.load(slug)
     c, p = data.get("content") or {}, data.get("profile") or {}
     brief = {
@@ -163,7 +169,9 @@ def assist(slug: str, task: str, request: str = "") -> dict:
             "You are Saheli, a marketing and business assistant for a small Indian business. "
             f"{instruction}\nWrite customer-facing text in the language mix her customers use (Hinglish/English; "
             "Hindi in Devanagari only if she prefers Hindi). Use only facts from the business data. Never invent "
-            "prices, discounts, reviews or awards.\n\nBusiness data:\n" + json.dumps(brief, ensure_ascii=False))}])
+            "prices, discounts, reviews or awards.\nWrite `title`, every `heading` and `tip` for the owner in "
+            + {"en": "plain English", "hd": "simple Hindi in Devanagari script"}.get(lang, "Hinglish (Hindi in Roman letters)")
+            + ", warm and simple, no technical words.\n\nBusiness data:\n" + json.dumps(brief, ensure_ascii=False))}])
     out = next((b.input for b in resp.content if b.type == "tool_use"), None)
     if not out:
         raise RuntimeError("Assistant returned nothing")

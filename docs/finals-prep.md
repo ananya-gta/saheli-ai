@@ -166,6 +166,10 @@ Don't quote market statistics you can't source. If asked, say: "I'd rather not q
 > "The basic shop on a saheliai.com address is free, so the first step costs her nothing. Revenue can come from her own domain and professional email (which also grows GoDaddy), premium features like the business assistant and payment gateway, and partnerships with organisations that support women entrepreneurs."
 Say clearly that this is the plan, not proven yet.
 
+**"If every woman gets a free saheliai.com website, why would anyone go to GoDaddy?"** (very likely, from the GoDaddy judges)
+> "Because without Saheli, she never reaches GoDaddy at all. She doesn't read English, doesn't know what a domain is, and won't pay in dollars for something she can't picture. The free Saheli address is her free trial: it gets her selling first. Then Saheli brings her to GoDaddy at the exact moment she needs each product, which we call the growth ladder. Orders start coming in, so she wants her own name and buys a domain. Bigger shops ask for a proper email, so she gets a professional email. She wants a completely different look, so she moves to Airo, GoDaddy's builder, which also has a Hindi page. Every step shows the price in rupees first and needs her yes. So Saheli doesn't compete with GoDaddy. It brings GoDaddy customers it could never reach on its own."
+Show it in the demo: in the Dashboard, type "poori website ka design badalna hai". Saheli answers warmly, says what she can change right now, and points to the Airo step on the "Aage badhiye" card. Be honest that this is a guided handoff (link plus step-by-step help), not an Airo API integration.
+
 **"Does it scale? What breaks first at 10,000 users?"**
 > "Shops are static files, so serving them scales cheaply, and they can go behind a CDN. The API is mostly stateless; to run several copies we'd move rate limits and caches to Redis and the database from SQLite to managed PostgreSQL. All data access is in one module, so that's a contained change. Claude calls are the main cost, and they happen while she builds or edits, not every time a customer visits."
 
