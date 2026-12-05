@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import account, admin, agent, auth, catalog, config, db, editor, enquiries, godaddy, landing, launch, mailer, orders, resilience, sitegen, sitestore, storefront, voice
+from . import account, admin, agent, auth, catalog, config, db, editor, enquiries, godaddy, landing, launch, mailer, orders, resilience, safety, sitegen, sitestore, storefront, voice
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(name)s rid=%(request_id)s %(message)s")
 _request_id: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="-")
@@ -121,6 +121,16 @@ def _drills(request: Request, user: dict | None):
 
 def _site_exists(slug: str) -> bool:
     return bool(sitegen.SLUG_RE.match(slug or "")) and sitestore.exists(slug)
+
+
+def _site_live(slug: str) -> bool:
+    """Public endpoints: a website paused by the admin takes no orders, enquiries or AI orders."""
+    return _site_exists(slug) and not safety.is_paused(slug)
+
+
+def _not_paused(slug: str, lang: str = "hi") -> None:
+    if safety.is_paused(slug):
+        raise HTTPException(403, safety.PAUSED.get(lang, safety.PAUSED["hi"]))
 
 
 # In-process sliding-window rate limits (one API container). Old keys are swept so memory stays bounded.
@@ -296,6 +306,26 @@ def admin_stats(user: dict = Depends(auth.current_user)):
     return admin.stats()
 
 
+def _admin(user: dict) -> None:
+    if user.get("email", "").lower() not in config.admin_emails():
+        raise HTTPException(403, "Sirf admin ke liye")
+
+
+class PauseRequest(BaseModel):
+    paused: bool
+
+
+@app.post("/api/admin/sites/{slug}/pause")
+def admin_pause_site(slug: str, req: PauseRequest, user: dict = Depends(auth.current_user)):
+    """The human lock: pause a website that breaks the rules (or restore it)."""
+    _admin(user)
+    if not _site_exists(slug):
+        raise HTTPException(404, "Website not found")
+    safety.set_paused(slug, req.paused)
+    log.warning("admin %s set paused=%s on %s", user["id"], req.paused, slug)
+    return {"ok": True, "slug": slug, "paused": req.paused}
+
+
 # ---------------------------------------------------------------- Saheli's voice
 class SpeakRequest(BaseModel):
     text: str = Field(min_length=1, max_length=3000)
@@ -384,6 +414,7 @@ def analyze_catalog(req: AnalyzeRequest, user: dict = Depends(auth.current_user)
 class BuildRequest(BaseModel):
     slug: str = Field(min_length=3, max_length=40)
     profile: dict
+    lang: Literal["hi", "en", "hd"] = "hi"
 
 
 @app.post("/api/sites/build")
@@ -419,6 +450,8 @@ def build_site(req: BuildRequest, user: dict = Depends(auth.current_user)):
         result = sitegen.build_site(slug, profile)
     except Exception as exc:
         auth.release_site(slug, user["id"])
+        if isinstance(exc, safety.Blocked):
+            raise HTTPException(400, safety.blocked(req.lang)) from exc
         if isinstance(exc, ValueError):  # bad or taken slug
             raise HTTPException(400, str(exc)) from exc
         _fail(exc, "Site build error")
@@ -471,6 +504,7 @@ def edit_site(slug: str, req: EditRequest, user: dict = Depends(auth.current_use
     auth.require_owner(slug, user)
     if not _site_exists(slug):
         raise HTTPException(404, "Website not found")
+    _not_paused(slug, req.lang)
     try:
         return editor.edit(slug, req.instruction, req.lang, req.spoken)
     except Exception as exc:
@@ -487,6 +521,7 @@ class SitePhoto(BaseModel):
 
 class SitePhotos(BaseModel):
     items: list[SitePhoto] = Field(min_length=1, max_length=editor.MAX_NEW_PHOTOS)
+    lang: Literal["hi", "en", "hd"] = "hi"
 
 
 @app.post("/api/sites/{slug}/photos")
@@ -500,8 +535,11 @@ def add_site_photos(slug: str, req: SitePhotos, user: dict = Depends(auth.curren
     items = [i.model_dump() for i in req.items if i.photo_id in owned]
     if not items:
         raise HTTPException(404, "Photos nahi mili")
+    _not_paused(slug, req.lang)
     try:
         return editor.add_photos(slug, items)
+    except safety.Blocked:
+        return {"ok": False, "blocked": True, "summary": safety.blocked(req.lang)}
     except Exception as exc:
         _fail(exc, "Photo update error")
 
@@ -532,6 +570,7 @@ def site_assist(slug: str, req: AssistRequest, user: dict = Depends(auth.current
     admin.track(user["id"], "assist")
     if req.task == "custom" and not req.request.strip():
         raise HTTPException(400, "Bataiye kya chahiye")
+    _not_paused(slug, req.lang)
     if _rate_limited(f"assist:{user['id']}", limit=30, window=3600):
         raise HTTPException(429, "Thodi der baad try kijiye")
     try:
@@ -653,7 +692,7 @@ def contact(msg: ContactMessage, request: Request):
 
 @app.post("/api/sites/{slug}/enquiry")
 def site_enquiry(slug: str, enq: Enquiry, request: Request):
-    if not _site_exists(slug):
+    if not _site_live(slug):
         raise HTTPException(404, "Website not found")
     if enq.website:  # bot filled the hidden field: pretend success, store nothing
         return {"ok": True}
@@ -661,6 +700,27 @@ def site_enquiry(slug: str, enq: Enquiry, request: Request):
     if _rate_limited(f"enq:{slug}:{ip}", limit=5):
         raise HTTPException(429, "Too many messages. Please try again in a few minutes or use WhatsApp.")
     return enquiries.save_and_notify(slug, enq.model_dump(exclude={"website"}), channel="website")
+
+
+class ReportIn(BaseModel):
+    reason: Literal["adult", "drugs", "weapons", "scam", "fake", "hate", "other"]
+    message: str = Field(default="", max_length=1000)
+    website: str | None = None  # honeypot
+
+
+@app.post("/api/sites/{slug}/report")
+def report_site(slug: str, r: ReportIn, request: Request):
+    """Public: anyone can report a website that breaks the rules. The admin sees it and can pause it."""
+    if not _site_exists(slug):
+        raise HTTPException(404, "Website not found")
+    if r.website:
+        return {"ok": True}
+    ip = request.client.host if request.client else "unknown"
+    if _rate_limited(f"report:{ip}", limit=5, window=3600):
+        raise HTTPException(429, "Too many reports. Please try again later.")
+    safety.report(slug, r.reason, r.message, ip)
+    log.warning("site %s reported: %s", slug, r.reason)
+    return {"ok": True}
 
 
 # ---------------------------------------------------------------- agent-ready storefront (MCP)
@@ -684,7 +744,7 @@ class OrderIn(BaseModel):
 def place_order(slug: str, o: OrderIn, request: Request,
                 idempotency_key: str | None = Header(default=None, max_length=64)):
     """Public: a customer places an order on a generated website."""
-    if not _site_exists(slug):
+    if not _site_live(slug):
         raise HTTPException(404, "Website not found")
     if o.website:
         raise HTTPException(400, "Could not place order")
@@ -721,7 +781,7 @@ def update_order(slug: str, oid: int, u: OrderUpdate, user: dict = Depends(auth.
 
 @app.post("/mcp/{slug}")
 async def mcp(slug: str, request: Request):
-    if not _site_exists(slug):
+    if not _site_live(slug):
         return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32004, "message": "Business not found"}}, 404)
     ip = request.client.host if request.client else "unknown"
     if _rate_limited(f"mcp:{slug}:{ip}", limit=120):

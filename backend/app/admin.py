@@ -5,7 +5,7 @@ Usage is counted as events (one row per chat message, site built, edit, ...): no
 """
 import logging
 
-from . import config, db
+from . import config, db, safety
 
 log = logging.getLogger("saheli.admin")
 
@@ -71,4 +71,7 @@ def stats() -> dict:
         "(SELECT COUNT(*) FROM enquiries q WHERE q.slug = s.slug) AS enquiries "
         f"FROM sites s JOIN users u ON u.id = s.owner_id WHERE s.owner_id NOT IN {team} ORDER BY s.created_at DESC LIMIT 100")
     messages = db.all_("SELECT name, email, topic, message, received_at FROM contact_messages ORDER BY id DESC LIMIT 20")
-    return {"totals": totals, "usage": usage, "daily": daily, "users": users, "sites": sites, "messages": messages}
+    for s in sites:
+        s["paused"] = safety.is_paused(s["slug"])
+    return {"totals": totals, "usage": usage, "daily": daily, "users": users, "sites": sites, "messages": messages,
+            "reports": safety.reports()}

@@ -208,6 +208,9 @@ export function Chat({ lang, onDashboard, onLogin, resetKey, userId, userName, i
       if (up.photo_ids.length) setEntries((cur) => [...cur, { kind: "photos", id: uid(), photoIds: up.photo_ids, caption: note || undefined }]);
       const ctx = [profile?.category, profile?.business_name, profile?.city, note && `owner's note: ${note}`].filter(Boolean).join(", ").slice(0, 500);
       const res = await api.analyze(up.photo_ids, ctx);
+      const n = res.blocked ?? 0;
+      if (n) setEntries((cur) => [...cur, { kind: "error", id: uid(), message: tx(lang, `${n} photo Saheli par nahi lag sakti thi, isliye hata di gayi. Hum sirf sabke liye theek aur kanooni cheezein dikhate hain.`, `${n} photo(s) can't go on Saheli, so they were removed. We only show things that are safe and legal for everyone.`, `${n} फ़ोटो सहेली पर नहीं लग सकती थी, इसलिए हटा दी गई। हम सिर्फ़ सबके लिए ठीक और क़ानूनी चीज़ें दिखाते हैं।`) }]);
+      if (!res.items.length && n) return;
       if (!res.items.length) throw new Error(tx(lang, "Photos mein koi product nahi dikha. Product ko roshni mein, paas se kheenchiye.", "No product found in the photos. Take them closer, in good light."));
       setEntries((cur) => [...cur, { kind: "catalog", id: uid(), items: res.items }]);
       if (up.errors.length) setEntries((cur) => [...cur, { kind: "error", id: uid(), message: tx(lang, `${up.errors.length} photo nahi chal paayi: ${up.errors[0].error}`, `${up.errors.length} photo(s) couldn't be used: ${up.errors[0].error}`) }]);
@@ -236,7 +239,7 @@ export function Chat({ lang, onDashboard, onLogin, resetKey, userId, userName, i
     setBuildError(undefined);
     setEntries((cur) => cur.map((e) => (e.id === entryId && e.kind === "approval" ? { ...e, status: "building" } : e)));
     try {
-      const site = await api.build(entry.approval.slug, profile);
+      const site = await api.build(entry.approval.slug, profile, lang);
       setEntries((cur) => [...cur.map((e) => (e.id === entryId && e.kind === "approval" ? { ...e, status: "done" as const } : e)),
         { kind: "activity", id: uid(), items: buildActivity(site) },
         { kind: "site", id: uid(), site },
@@ -326,7 +329,7 @@ export function Chat({ lang, onDashboard, onLogin, resetKey, userId, userName, i
                   {e.caption && <p className="whitespace-pre-wrap break-words px-2.5 pb-1.5 pt-2 text-[15.5px] leading-relaxed">{e.caption}</p>}
                 </div>
               );
-              case "catalog": return <CatalogReview key={e.id} lang={lang} items={e.items} done={e.done} onDone={(rows) => catalogDone(e.id, rows)} />;
+              case "catalog": return <CatalogReview key={e.id} lang={lang} items={e.items} business={profile?.business_name} done={e.done} onDone={(rows) => catalogDone(e.id, rows)} />;
               case "approval": return <ApprovalCard key={e.id} lang={lang} approval={e.approval} status={e.status} error={e.status === "pending" ? buildError : undefined}
                 onApprove={() => approve(e.id)} onDecline={() => { setEntries((cur) => cur.map((x) => (x.id === e.id && x.kind === "approval" ? { ...x, status: "declined" } : x))); send(tx(lang, "Mujhe koi doosra naam chahiye", "I'd like a different name", "मुझे कोई दूसरा नाम चाहिए")); }} />;
               case "site": return <SuccessCard key={e.id} lang={lang} site={e.site} onDashboard={onDashboard} />;

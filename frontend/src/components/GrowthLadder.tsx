@@ -46,7 +46,7 @@ const COPY = {
 const ICON: Record<Step, string> = { name: "globe", email: "inbox", design: "sparkle", payments: "wallet" };
 
 /** The growth ladder: Saheli's free website first, then GoDaddy's products at the moment she needs each one. */
-export function GrowthLadder({ lang, slug, focus = "name" }: { lang: Lang; slug: string; focus?: Step }) {
+export function GrowthLadder({ lang, slug, focus = "name", onAsk }: { lang: Lang; slug: string; focus?: Step; onAsk?: (step: Step, title: string) => void }) {
   const t = pick(COPY, lang);
   const link: Partial<Record<Step, string>> = {
     name: `https://www.godaddy.com/en-in/domainsearch/find?domainToCheck=${encodeURIComponent(slug.replace(/-/g, "") + ".com")}`,
@@ -74,7 +74,7 @@ export function GrowthLadder({ lang, slug, focus = "name" }: { lang: Lang; slug:
                     <span className="text-xs font-semibold text-leaf">{cost}</span>
                     {link[k]
                       ? <a href={link[k]} target="_blank" rel="noopener" className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-plum-700 shadow-card hover:bg-plum-50">{t.open}<Icon name="external" className="size-3.5" /></a>
-                      : <span className="text-xs text-muted">{t.ask}</span>}
+                      : <button onClick={() => onAsk?.(k, title)} className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-plum-700 shadow-card hover:bg-plum-50"><Icon name="chat" className="size-3.5" />{t.ask}</button>}
                   </div>
                 </div>
               </div>

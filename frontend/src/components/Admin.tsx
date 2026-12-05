@@ -257,6 +257,12 @@ export function Admin() {
   }, [data, query]);
   const topSites = useMemo(() => [...(data?.sites ?? [])].sort((a, b) => b.orders + b.enquiries - (a.orders + a.enquiries)).slice(0, 5), [data]);
   const t = data?.totals;
+  const [pausing, setPausing] = useState<string | null>(null);
+  async function pause(slug: string, paused: boolean) {
+    if (paused && !window.confirm(`Pause ${slug}? Its page is replaced and it stops taking orders and enquiries.`)) return;
+    setPausing(slug);
+    try { await api.pauseSite(slug, paused); await load(); } catch (e) { setError((e as Error).message); } finally { setPausing(null); }
+  }
   const jump = (id: string) => document.getElementById(`adm-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   return (
@@ -392,7 +398,7 @@ export function Admin() {
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[520px] text-sm">
                     <thead><tr className="border-y border-line bg-[#FBF8F4] text-left text-[11px] uppercase tracking-wider text-muted">
-                      <th className="px-5 py-2 font-semibold">Site</th><th className="py-2 text-right font-semibold">Orders</th><th className="py-2 text-right font-semibold">Enquiries</th><th className="py-2 pl-5 pr-5 font-semibold">Created</th></tr></thead>
+                      <th className="px-5 py-2 font-semibold">Site</th><th className="py-2 text-right font-semibold">Orders</th><th className="py-2 text-right font-semibold">Enquiries</th><th className="py-2 pl-5 font-semibold">Created</th><th className="py-2 pl-3 pr-5" /></tr></thead>
                     <tbody>
                       {data.sites.map((s) => (
                         <tr key={s.slug} className="border-t border-line/60 hover:bg-plum-50/40">
@@ -402,14 +408,40 @@ export function Admin() {
                           </td>
                           <td className="py-2.5 text-right tabular-nums">{s.orders}</td>
                           <td className="py-2.5 text-right tabular-nums">{s.enquiries}</td>
-                          <td className="whitespace-nowrap py-2.5 pl-5 pr-5 text-muted">{when(s.created_at)}</td>
+                          <td className="whitespace-nowrap py-2.5 pl-5 text-muted">{when(s.created_at)}</td>
+                          <td className="py-2.5 pl-3 pr-5 text-right">
+                            <button onClick={() => pause(s.slug, !s.paused)} disabled={pausing === s.slug}
+                              className={`rounded-lg px-2.5 py-1 text-xs font-semibold disabled:opacity-50 ${s.paused ? "bg-leaf-50 text-leaf" : "bg-[#FCEFF1] text-[#8E2E43]"}`}>{s.paused ? "Restore" : "Pause"}</button>
+                          </td>
                         </tr>
                       ))}
-                      {data.sites.length === 0 && <tr><td colSpan={4} className="px-5 py-6 text-center text-muted">No websites yet.</td></tr>}
+                      {data.sites.length === 0 && <tr><td colSpan={5} className="px-5 py-6 text-center text-muted">No websites yet.</td></tr>}
                     </tbody>
                   </table>
                 </div>
               </Panel>
+
+              {!!data.reports?.length && (
+                <Panel id="adm-reports" title={`Reported websites · ${data.reports.length}`} sub="Sent by visitors from a website footer" className="xl:col-span-5">
+                  <ul className="max-h-[360px] space-y-2 overflow-y-auto pr-1">
+                    {data.reports.map((r) => {
+                      const paused = data.sites.find((s) => s.slug === r.slug)?.paused;
+                      return (
+                        <li key={r.id} className="flex flex-wrap items-start gap-3 rounded-xl border border-line/70 bg-[#FBF8F4] p-3 text-sm">
+                          <span className="min-w-0 flex-1">
+                            <a href={`https://${r.slug}.saheliai.com`} target="_blank" rel="noopener" className="font-semibold text-plum-700 hover:underline">{r.slug}</a>
+                            <span className="ml-2 rounded-md bg-white px-1.5 py-0.5 text-xs">{r.reason}</span>
+                            <span className="ml-2 text-xs text-muted">{when(r.received_at)}</span>
+                            {r.message && <p className="mt-1 whitespace-pre-line break-words text-muted">{r.message}</p>}
+                          </span>
+                          <button onClick={() => pause(r.slug, !paused)} disabled={pausing === r.slug}
+                            className={`rounded-lg px-2.5 py-1 text-xs font-semibold disabled:opacity-50 ${paused ? "bg-leaf-50 text-leaf" : "bg-[#FCEFF1] text-[#8E2E43]"}`}>{paused ? "Restore" : "Pause site"}</button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </Panel>
+              )}
 
               <Panel id="adm-messages" title="Contact messages" sub={`Latest ${data.messages.length}`} className="xl:col-span-2">
                 {data.messages.length === 0 ? <p className="text-sm text-muted">No messages yet.</p> : (

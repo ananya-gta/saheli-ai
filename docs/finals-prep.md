@@ -231,3 +231,14 @@ Check the real Claude usage in the Claude Console before the finals and say the 
 - [ ] Measure the cost of one shop from the Claude Console.
 - [ ] Rehearse the full run 10 times, with a timer, out loud.
 - [ ] Prepare your personal "why I built this" story.
+
+### "What stops someone from using Saheli to build a porn, drugs or scam website?"
+
+Four locks, from automatic to human:
+
+1. **One shared rule** (`backend/app/safety.py`, `RULE`) in every Claude prompt that writes for a website: the chat, website edits and "Saheli likhegi". It covers adult content, drugs, weapons, gambling, fake goods, hate and scams. Saheli says no kindly, without blaming her.
+2. **Photo check.** When photos are read, Claude marks each one `safe` and `fits_business`. Unsafe photos are deleted and can never be put on a site. Off-topic ones (a cake photo on a mehndi site) are not blocked; she is asked "hata dein ya rakhein?".
+3. **Check before publishing.** A fast Claude check reads the website's words before it is built or changed. If it fails, nothing is saved or published. If the check itself is down, the site publishes, the failure is logged, and the other locks still stand.
+4. **The human switch.** Every website footer has "Report this website". Reports show in the admin panel, and one click pauses the site: the page is replaced, and orders, enquiries and AI orders stop. One more click restores it.
+
+Honest line: no automatic filter catches everything, which is why lock 4 exists.

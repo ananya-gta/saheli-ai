@@ -55,6 +55,7 @@ export interface ActivityItem { tool: string; label: string; detail?: string; fa
 export interface CatalogItem {
   photo_id: string; photo_index: number; name: string; name_hi: string; description: string; category: string;
   unit_guess?: string; photo_ok: boolean; photo_tip?: string;
+  fits_business?: boolean; // false: looks like it doesn't belong to her shop (she decides)
 }
 
 export interface SiteSummary {

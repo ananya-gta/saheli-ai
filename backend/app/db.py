@@ -61,6 +61,14 @@ CREATE TABLE IF NOT EXISTS orders (
   UNIQUE (slug, number)
 );
 CREATE INDEX IF NOT EXISTS idx_orders_slug ON orders(slug);
+CREATE TABLE IF NOT EXISTS reports (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  message TEXT NOT NULL DEFAULT '',
+  ip TEXT,
+  received_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS photos (
   photo_id TEXT PRIMARY KEY,
   owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

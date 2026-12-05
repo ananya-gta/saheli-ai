@@ -105,8 +105,12 @@ export function DomainCards({ domains, onPick, lang = "hi" }: { domains: DomainO
 }
 
 /* ---------- photo -> catalog review ---------- */
-export function CatalogReview({ items, onDone, done, lang = "hi", busy = false, action }: { items: CatalogItem[]; onDone: (rows: { name: string; price_inr?: number; unit?: string; photo_id: string; category: string; description?: string }[]) => void; done?: boolean; lang?: Lang; busy?: boolean; action?: string }) {
-  const [rows, setRows] = useState(() => items.map((it) => ({ ...it, price: "", unit: it.unit_guess ?? "" })));
+export function CatalogReview({ items, onDone, done, lang = "hi", busy = false, action, business }: { items: CatalogItem[]; onDone: (rows: { name: string; price_inr?: number; unit?: string; photo_id: string; category: string; description?: string }[]) => void; done?: boolean; lang?: Lang; busy?: boolean; action?: string; business?: string }) {
+  // a photo that doesn't seem to belong to her shop waits for her decision: keep it or remove it
+  const [rows, setRows] = useState(() => items.map((it) => ({ ...it, price: "", unit: it.unit_guess ?? "", unsure: it.fits_business === false })));
+  const unsure = rows.filter((r) => r.unsure);
+  const keep = (i: number) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, unsure: false } : r)));
+  const drop = (i: number) => setRows((rs) => rs.filter((_, j) => j !== i));
   const [touched, setTouched] = useState(false);
   const missing = rows.filter((r) => !r.price.trim() || isNaN(Number(r.price)));
   const update = (i: number, k: "name" | "price" | "unit", v: string) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
@@ -124,6 +128,17 @@ export function CatalogReview({ items, onDone, done, lang = "hi", busy = false, 
                 className="w-full rounded-lg border border-transparent px-1.5 py-0.5 text-[15px] font-semibold hover:border-line focus:border-plum-600 focus:outline-none" />
               <p className="px-1.5 text-xs text-muted">{r.description}</p>
               {!r.photo_ok && r.photo_tip && <p className="px-1.5 text-xs text-[#9A6420]">{r.photo_tip}</p>}
+              {r.unsure && !done && (
+                <div className="rounded-lg border border-saffron/40 bg-saffron-50 p-2 text-xs" role="alert">
+                  <p className="font-semibold text-[#7A4E14]">{business
+                    ? tx(lang, `Ye ${business} ka saamaan nahi lag raha. Galti se aa gayi?`, `This doesn't look like it belongs to ${business}. Added by mistake?`, `ये ${business} का सामान नहीं लग रहा। ग़लती से आ गई?`)
+                    : tx(lang, "Ye aapki dukaan ka saamaan nahi lag raha. Galti se aa gayi?", "This doesn't look like it belongs to your shop. Added by mistake?", "ये आपकी दुकान का सामान नहीं लग रहा। ग़लती से आ गई?")}</p>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    <button onClick={() => drop(i)} className="rounded-md bg-white px-2 py-1 font-semibold text-rose shadow-card">{tx(lang, "Hata dijiye", "Remove it", "हटा दीजिए")}</button>
+                    <button onClick={() => keep(i)} className="rounded-md bg-white px-2 py-1 font-semibold text-plum-700 shadow-card">{tx(lang, "Main ye bhi bechti hoon", "I sell this too", "मैं ये भी बेचती हूँ")}</button>
+                  </div>
+                </div>
+              )}
               <div className="flex gap-2">
                 <label className={`flex flex-1 items-center rounded-lg border px-2 ${touched && (!r.price || isNaN(Number(r.price))) ? "border-rose" : "border-line"}`}>
                   <span className="text-sm text-muted">₹</span>
@@ -137,11 +152,13 @@ export function CatalogReview({ items, onDone, done, lang = "hi", busy = false, 
           </div>
         ))}
       </div>
+      {rows.length === 0 && <p className="mt-3 text-sm text-muted">{tx(lang, "Koi photo nahi bachi. Nayi photos jodiye.", "No photos left. Add new ones.", "कोई फ़ोटो नहीं बची। नई फ़ोटो जोड़िए।")}</p>}
+      {touched && unsure.length > 0 && <div className="mt-3"><Notice tone="warn">{tx(lang, "Peeli wali photo ke liye pehle bataiye: hata dein ya rakhein?", "First decide on the yellow one: remove it or keep it?", "पीली वाली फ़ोटो के लिए पहले बताइए: हटा दें या रखें?")}</Notice></div>}
       {touched && missing.length > 0 && <div className="mt-3"><Notice tone="warn">{tx(lang, "Har product ka price daaliye (sirf number).", "Add a price for every product (numbers only).")}</Notice></div>}
       {!done && (
         <Button className="mt-4 w-full" icon="check" loading={busy} onClick={() => {
           setTouched(true);
-          if (missing.length) return;
+          if (missing.length || unsure.length || !rows.length) return;
           onDone(rows.map((r) => ({ name: r.name.trim(), price_inr: Number(r.price), unit: r.unit.trim() || undefined, photo_id: r.photo_id, category: r.category, description: r.description })));
         }}>{action ?? tx(lang, "Meri dukaan mein jodo", "Add to my shop")}</Button>
       )}

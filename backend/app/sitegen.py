@@ -12,7 +12,7 @@ from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from . import claude, config, design, images, sitestore
+from . import claude, config, design, images, sitestore, safety
 
 try:  # optional: UPI QR code
     import segno
@@ -263,6 +263,7 @@ def build_site(slug: str, profile: dict) -> dict:
     if error:
         raise ValueError(error)
     content = generate_content(profile)
+    safety.check_site(content)  # raises safety.Blocked before anything is published
     arch_key = content.get("archetype") if content.get("archetype") in design.ARCHETYPES else \
         design.CATEGORY_ARCHETYPE.get(profile.get("category", "other"), "boutique")
     content["archetype"] = arch_key

@@ -5,7 +5,7 @@
 """
 import json
 
-from . import claude, config, design, images, language, sitegen, sitestore, storefront
+from . import claude, config, design, images, language, sitegen, sitestore, storefront, safety
 
 MAX_PRICE_INR = 10_00_000
 MAX_TEXT = 1200
@@ -45,7 +45,9 @@ EDIT_TOOL = {
 }
 
 
-def _save_and_render(slug: str, data: dict) -> None:
+def _save_and_render(slug: str, data: dict, check: bool = True) -> None:
+    if check:
+        safety.check_site(data["content"])  # raises safety.Blocked: nothing is saved or published
     html = sitegen.render_site(data["content"], data["profile"], slug, data["images"])
     sitestore.save(slug, data)
     sitestore.write_public(slug, "index.html", html)
@@ -121,7 +123,8 @@ def _voice_rules(instruction: str, lang: str, spoken: bool) -> str:
         "If something is not possible, first appreciate the idea, then say what you CAN change right now "
         "(words, prices, products, photos, colours, her WhatsApp/UPI), and set needs_bigger_change when it applies; "
         "in that case end with one line that GoDaddy's Airo lets her shape the whole website herself, and that you "
-        "will show her the way, step by step. Never mention rules, permissions or what you are 'allowed' to do.")
+        "will show her the way, step by step. Never mention rules, permissions or what you are 'allowed' to do. "
+        + safety.RULE)
 
 
 def edit(slug: str, instruction: str, lang: str = "hi", spoken: bool = False) -> dict:
@@ -167,7 +170,10 @@ def _edit(slug: str, instruction: str, lang: str = "hi", spoken: bool = False) -
             profile["testimonials"] = ([*(profile.get("testimonials") or []), prof.pop("testimonial")])[-6:]
         profile.update(prof)
 
-    _save_and_render(slug, data)
+    try:
+        _save_and_render(slug, data)
+    except safety.Blocked:
+        return {"ok": False, "blocked": True, "summary": safety.blocked(lang)}
     return {"ok": True, "summary": summary, "changed": changed, "url": config.site_url(slug)}
 
 

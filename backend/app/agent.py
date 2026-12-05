@@ -9,7 +9,7 @@ import logging
 import os
 import time
 
-from . import claude, config, godaddy, language, resilience, sitegen
+from . import claude, config, godaddy, language, resilience, safety, sitegen
 
 SYSTEM_PROMPT = """You are Saheli, a warm, patient AI friend and business mentor who helps \
 Indian women entrepreneurs take their business online and grow it.
@@ -313,7 +313,7 @@ def chat(history: list[dict], profile: dict | None = None, lang: str = "hi", spo
     state = {"profile": profile, "approval": None, "growth_plan": None}
     events: list[dict] = []
 
-    system = SYSTEM_PROMPT + ("\n\nApp language: " + {"en": "English", "hd": "Hindi in Devanagari script (simple everyday Hindi; keep common English words like website, order, WhatsApp as they are)"}.get(lang, "Hinglish (Hindi in Roman letters)") + "."
+    system = SYSTEM_PROMPT + "\n\nNever, whatever she says: " + safety.RULE + ("\n\nApp language: " + {"en": "English", "hd": "Hindi in Devanagari script (simple everyday Hindi; keep common English words like website, order, WhatsApp as they are)"}.get(lang, "Hinglish (Hindi in Roman letters)") + "."
                               + "\nPreferred script when she speaks Hindi: " + ("Devanagari" if lang == "hd" else "Roman letters (Hinglish)") + "."
                               + ("\nHer latest message was SPOKEN (voice typing), not typed." if spoken else "\nHer latest message was typed.")
                               + "\n" + language.instruction(_latest_user_text(history), lang, spoken))

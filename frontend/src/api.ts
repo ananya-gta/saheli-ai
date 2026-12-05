@@ -43,7 +43,8 @@ export interface AdminStats {
   usage: Record<string, { total: number; last_7d: number }>;
   daily: { day: string; events: number; users: number }[];
   users: { id: number; email: string; name: string | null; created_at: string; last_login_at: string | null; sites: number; chats: number; orders: number; last_active: string | null }[];
-  sites: { slug: string; created_at: string; owner: string; orders: number; enquiries: number }[];
+  sites: { slug: string; created_at: string; owner: string; orders: number; enquiries: number; paused?: boolean }[];
+  reports?: { id: number; slug: string; reason: string; message: string; received_at: string }[];
   messages: { name: string; email: string; topic: string | null; message: string; received_at: string }[];
 }
 
@@ -69,17 +70,17 @@ export const api = {
   deleteAccount: (confirm_email: string) => post<{ deleted: boolean; websites: number; photos: number }>("/api/account/delete", { confirm_email }),
   health: () => req<{ ok: boolean; missing_settings: string[]; integrations: Record<string, boolean> }>("/api/health"),
   chat: (messages: ChatMessage[], profile: Profile | null, lang: Lang, spoken = false) => post<ChatResponse>("/api/chat", { messages, profile, lang, spoken }, 130000),
-  build: (slug: string, profile: Profile) => post<BuildResult>("/api/sites/build", { slug, profile }, 300000),
+  build: (slug: string, profile: Profile, lang: Lang = "hi") => post<BuildResult>("/api/sites/build", { slug, profile, lang }, 300000),
   uploadPhotos: (images: string[]) => post<{ photo_ids: string[]; errors: { index: number; error: string }[] }>("/api/photos", { images }),
-  analyze: (photo_ids: string[], context: string) => post<{ business_guess: string; items: CatalogItem[] }>("/api/catalog/analyze", { photo_ids, context }, 150000),
+  analyze: (photo_ids: string[], context: string) => post<{ business_guess: string; items: CatalogItem[]; blocked?: number }>("/api/catalog/analyze", { photo_ids, context }, 150000),
   sites: () => req<{ sites: SiteSummary[] }>("/api/sites"),
   enquiries: (slug: string) => req<{ enquiries: Enquiry[] }>(`/api/sites/${slug}/enquiries`),
   summary: (slug: string, lang: Lang = "hi") => req<{ text: string; speech: string; next_action: string; count: number }>(`/api/sites/${slug}/summary?lang=${lang}`, undefined, 90000),
   edit: (slug: string, instruction: string, lang: Lang = "hi", spoken = false) => post<{ ok: boolean; summary: string; changed?: string[]; upgrade?: "airo" }>(`/api/sites/${slug}/edit`, { instruction, lang, spoken }, 180000),
   photoUrl: (id: string) => `/api/photos/${id}`,
   readiness: (slug: string, lang: Lang) => req<Readiness>(`/api/sites/${slug}/readiness?lang=${lang}`),
-  addPhotos: (slug: string, items: { photo_id: string; name: string; price_inr?: number; unit?: string; description?: string }[]) =>
-    post<{ ok: boolean; summary: string }>(`/api/sites/${slug}/photos`, { items }, 180000),
+  addPhotos: (slug: string, items: { photo_id: string; name: string; price_inr?: number; unit?: string; description?: string }[], lang: Lang = "hi") =>
+    post<{ ok: boolean; summary: string }>(`/api/sites/${slug}/photos`, { items, lang }, 180000),
   verify: (slug: string) => post<Verification>(`/api/sites/${slug}/verify`, {}),
   assist: (slug: string, task: AssistTask, request = "", lang: Lang = "hi") => post<AssistOutput>(`/api/sites/${slug}/assist`, { task, request, lang }, 120000),
   marketing: (slug: string) => req<{ items: { task: string; output: AssistOutput; created_at: string }[] }>(`/api/sites/${slug}/marketing`),
@@ -92,4 +93,5 @@ export const api = {
   showcase: () => req<{ sites: ShowcaseSite[] }>("/api/showcase"),
   landing: () => req<LandingData>("/api/landing"),
   adminStats: () => req<AdminStats>("/api/admin/stats"),
+  pauseSite: (slug: string, paused: boolean) => post<{ ok: boolean; paused: boolean }>(`/api/admin/sites/${slug}/pause`, { paused }),
 };

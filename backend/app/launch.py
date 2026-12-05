@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 
 import httpx
 
-from . import claude, config, mailer, orders, sitestore
+from . import claude, config, mailer, orders, sitestore, safety
 
 
 # ---------------------------------------------------------------- deployment check
@@ -169,7 +169,7 @@ def assist(slug: str, task: str, request: str = "", lang: str = "hi") -> dict:
             "You are Saheli, a marketing and business assistant for a small Indian business. "
             f"{instruction}\nWrite customer-facing text in the language mix her customers use (Hinglish/English; "
             "Hindi in Devanagari only if she prefers Hindi). Use only facts from the business data. Never invent "
-            "prices, discounts, reviews or awards.\nWrite `title`, every `heading` and `tip` for the owner in "
+            "prices, discounts, reviews or awards. " + safety.RULE + "\nWrite `title`, every `heading` and `tip` for the owner in "
             + {"en": "plain English", "hd": "simple Hindi in Devanagari script"}.get(lang, "Hinglish (Hindi in Roman letters)")
             + ", warm and simple, no technical words.\n\nBusiness data:\n" + json.dumps(brief, ensure_ascii=False))}])
     out = next((b.input for b in resp.content if b.type == "tool_use"), None)

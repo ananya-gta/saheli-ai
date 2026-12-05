@@ -283,9 +283,20 @@ footer.site .credits a{text-decoration:underline}
     </div>
     <div class="bottom">
       <span>© {{ year }} {{ c.business_name }}. All rights reserved.</span>
-      <span class="credits">{% if photo_credits %}<a href="#photo-credits" onclick="document.getElementById('photo-credits').toggleAttribute('open');return false">Photo credits</a> · {% endif %}<a href="{{ agent_card_url }}" title="AI assistants can browse products and send enquiries via MCP: {{ mcp_url }}">AI-agent ready</a> · Website by <a href="https://saheliai.com" target="_blank" rel="noopener"><svg viewBox="0 0 48 48" width="14" height="14" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><rect width="48" height="48" rx="14" fill="#5B1F4A"/><path d="M23.2 38.5C14.6 35.6 10.2 27.4 12.6 14.2C20.6 17.4 24.6 25.4 23.2 38.5Z" fill="#FBF7F2"/><path d="M24.8 38.5C33.4 35.6 37.8 27.4 35.4 14.2C27.4 17.4 23.4 25.4 24.8 38.5Z" fill="#F2C9D2"/><circle cx="24" cy="11.2" r="3.1" fill="#E3A447"/></svg>Saheli AI</a></span>
+      <span class="credits">{% if photo_credits %}<a href="#photo-credits" onclick="document.getElementById('photo-credits').toggleAttribute('open');return false">Photo credits</a> · {% endif %}<a href="{{ agent_card_url }}" title="AI assistants can browse products and send enquiries via MCP: {{ mcp_url }}">AI-agent ready</a> · <a href="#report" onclick="document.getElementById('report').toggleAttribute('open');return false">Report this website</a> · Website by <a href="https://saheliai.com" target="_blank" rel="noopener"><svg viewBox="0 0 48 48" width="14" height="14" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><rect width="48" height="48" rx="14" fill="#5B1F4A"/><path d="M23.2 38.5C14.6 35.6 10.2 27.4 12.6 14.2C20.6 17.4 24.6 25.4 23.2 38.5Z" fill="#FBF7F2"/><path d="M24.8 38.5C33.4 35.6 37.8 27.4 35.4 14.2C27.4 17.4 23.4 25.4 24.8 38.5Z" fill="#F2C9D2"/><circle cx="24" cy="11.2" r="3.1" fill="#E3A447"/></svg>Saheli AI</a></span>
     </div>
     {% if photo_credits %}<details id="photo-credits" class="credits-list"><summary>Photo credits</summary><p>{% if "Pexels" in photo_sources %}Photos provided by <a href="https://www.pexels.com" target="_blank" rel="noopener">Pexels</a>. {% endif %}{% for p in photo_credits %}<a href="{{ p.url }}" target="_blank" rel="noopener">{{ p.name }}</a> ({{ p.source }}{% if p.license and p.source != "Pexels" %}, {% if p.license_url %}<a href="{{ p.license_url }}" target="_blank" rel="noopener">{{ p.license }}</a>{% else %}{{ p.license }}{% endif %}{% endif %}){{ "; " if not loop.last }}{% endfor %}</p></details>{% endif %}
+    <details id="report" class="credits-list"><summary>Report this website</summary>
+      <form id="report-form" style="display:grid;gap:8px;max-width:420px;margin-top:10px">
+        <label>What is wrong? <select name="reason" required style="display:block;width:100%;padding:8px;margin-top:4px">
+          <option value="adult">Adult or sexual content</option><option value="drugs">Drugs</option><option value="weapons">Weapons</option>
+          <option value="scam">Scam or fraud</option><option value="fake">Fake or copied goods</option><option value="hate">Hate</option><option value="other">Something else</option></select></label>
+        <textarea name="message" maxlength="1000" rows="3" placeholder="Anything else we should know (optional)" style="padding:8px"></textarea>
+        <input name="website" tabindex="-1" autocomplete="off" style="display:none">
+        <button type="submit" style="justify-self:start;padding:8px 16px;border-radius:999px;border:1px solid var(--line);cursor:pointer">Send report</button>
+        <p id="report-done" hidden>Thank you. The Saheli team will review this website.</p>
+      </form>
+    </details>
     <div style="display:none">
     </div>
   </div>
@@ -439,6 +450,14 @@ footer.site .credits a{text-decoration:underline}
   addEventListener('keydown',function(e){if(e.key==='Escape')menu(false)});
   {% endif %}
 })();
+
+document.getElementById('report-form').addEventListener('submit',function(e){
+  e.preventDefault();var f=e.target,b=f.querySelector('button');b.disabled=true;
+  fetch({{ (api_base ~ "/api/sites/" ~ slug ~ "/report") | tojson }},{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({reason:f.reason.value,message:f.message.value.trim(),website:f.website.value||null})})
+  .then(function(r){if(!r.ok)throw 0;document.getElementById('report-done').hidden=false;b.hidden=true})
+  .catch(function(){b.disabled=false;alert('Could not send. Please try again.')});
+});
 </script>
 </body>
 </html>

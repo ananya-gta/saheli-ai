@@ -13,7 +13,7 @@ import uuid
 
 from PIL import Image, ImageOps
 
-from . import claude, config
+from . import claude, config, db, safety
 
 MAX_PHOTOS = 8
 MAX_BYTES = 8 * 1024 * 1024
@@ -36,8 +36,10 @@ CATALOG_TOOL = {
                     "category": {"type": "string", "description": "Short group, e.g. 'Pickles', 'Cakes', 'Kurtas'"},
                     "unit_guess": {"type": "string", "description": "Likely selling unit, e.g. '500 g jar', 'per piece', or ''"},
                     "photo_ok": {"type": "boolean", "description": "False if blurry/dark/not a product"},
-                    "photo_tip": {"type": "string", "description": "If photo_ok is false: one friendly Hinglish tip to retake it"}},
-                    "required": ["photo_index", "name", "name_hi", "description", "category", "photo_ok"]},
+                    "photo_tip": {"type": "string", "description": "If photo_ok is false: one friendly Hinglish tip to retake it"},
+                    "safe": {"type": "boolean", "description": "false if the photo shows anything not allowed (see the rules in the prompt)"},
+                    "fits_business": {"type": "boolean", "description": "false if this product clearly does not belong to the owner's business given in the context (e.g. a cake photo for a mehndi business). true when unsure or no context"}},
+                    "required": ["photo_index", "name", "name_hi", "description", "category", "photo_ok", "safe", "fits_business"]},
             },
         },
         "required": ["business_guess", "items"],
@@ -99,7 +101,8 @@ def analyze(photo_ids: list[str], context: str = "") -> dict:
         "These are product photos from a small Indian home business run by a woman entrepreneur. "
         "Identify the product in each photo for her online catalogue. One item per photo (if a photo "
         "clearly shows several different products, you may list each). Never guess prices. "
-        "Context from the owner: " + (context or "none"))})
+        "Not allowed on Saheli (mark safe=false): " + safety.NOT_ALLOWED + ". "
+        "Context from the owner (her business): " + (context or "none"))})
     resp = claude.client().messages.create(
         model=config.CLAUDE_MODEL, max_tokens=2000, tools=[CATALOG_TOOL],
         tool_choice={"type": "tool", "name": "catalog_items"},
@@ -107,12 +110,26 @@ def analyze(photo_ids: list[str], context: str = "") -> dict:
     data = next((b.input for b in resp.content if b.type == "tool_use"), None)
     if not data:
         raise RuntimeError("Could not read the photos")
-    items = []
+    items, unsafe = [], set()
     for it in data.get("items", []):
         idx = it.get("photo_index", 0)
-        if isinstance(idx, int) and 0 <= idx < len(ids):
-            items.append({**it, "photo_id": ids[idx]})
-    return {"business_guess": data.get("business_guess"), "items": items}
+        if not (isinstance(idx, int) and 0 <= idx < len(ids)):
+            continue
+        if it.get("safe") is False:
+            unsafe.add(ids[idx])
+        else:
+            items.append({**it, "photo_id": ids[idx], "fits_business": it.get("fits_business") is not False})
+    items = [it for it in items if it["photo_id"] not in unsafe]
+    for pid in unsafe:  # the photo is deleted, so it can never be put on a website
+        remove_photo(pid)
+    return {"business_guess": data.get("business_guess"), "items": items, "blocked": len(unsafe)}
+
+
+def remove_photo(photo_id: str) -> None:
+    path = photo_path(photo_id)
+    if path:
+        path.unlink(missing_ok=True)
+    db.run("DELETE FROM photos WHERE photo_id = ?", photo_id)
 
 
 def summary_for_chat(items: list[dict]) -> str:
