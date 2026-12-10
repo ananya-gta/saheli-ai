@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, type ApiError } from "../api";
 import { compressImage } from "../lib/image";
 import { speak, stopSpeaking, useVoiceInput } from "../lib/speech";
-import { load, save, uid } from "../lib/storage";
+import { clear, load, save, uid } from "../lib/storage";
 import type { ActivityItem, BuildResult, ChatMessage, DomainOption, Entry, Lang, Profile, ToolEvent } from "../types";
 import { ApprovalCard, ExecutionLog, CatalogReview, DomainCards, PlanCard, ProfileCard, SuccessCard } from "./Cards";
 import { Icon } from "./Icon";
@@ -110,6 +110,19 @@ export function Chat({ lang, onDashboard, onLogin, resetKey, userId, userName, i
   const stagedRef = useRef(staged);
   stagedRef.current = staged;
   useEffect(() => () => stagedRef.current.forEach((p) => URL.revokeObjectURL(p.url)), []);
+
+  /** Free trial: start a fresh conversation on this device (the old one is deleted from this browser). */
+  const newChat = () => {
+    if (busy) return;
+    if (entries.length > 1 && !window.confirm(tx(lang, "Nayi baat shuru karein? Abhi wali baatcheet is browser se hat jaayegi.",
+      "Start a new chat? The current conversation will be removed from this browser.",
+      "नई बात शुरू करें? अभी वाली बातचीत इस browser से हट जाएगी।"))) return;
+    stopSpeaking(); setSpeaking(false); setPlaying(null);
+    staged.forEach((p) => URL.revokeObjectURL(p.url)); setStaged([]);
+    clear(KEY);
+    setProfile(null); setBuildError(undefined); setInput("");
+    setEntries([{ kind: "msg", id: GREETING_ID, role: "assistant", content: greeting(lang, userName) }]);
+  };
 
   const entriesRef = useRef(entries);
   useEffect(() => { entriesRef.current = entries; save(KEY, { entries, profile }); }, [entries, profile, KEY]);
@@ -287,6 +300,14 @@ export function Chat({ lang, onDashboard, onLogin, resetKey, userId, userName, i
           {tx(lang, "Free trial chal raha hai · website banane ke liye login kijiye", "You're on the free trial · log in to build your website", "Free trial चल रहा है · website बनाने के लिए login कीजिए")}
           <span className="underline underline-offset-2">{tx(lang, "Login", "Log in", "Login")}</span>
         </button>
+      )}
+      {guest && entries.length > 1 && (
+        <div className="flex justify-center border-b border-line bg-ivory px-4 py-1.5">
+          <button onClick={newChat} disabled={!!busy} className="flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-semibold text-plum-700 hover:bg-plum-50 disabled:opacity-50">
+            <Icon name="plus" className="size-3.5" />
+            {tx(lang, "Nayi baat shuru karein", "Start a new chat", "नई बात शुरू करें")}
+          </button>
+        </div>
       )}
 
       {/* timeline */}

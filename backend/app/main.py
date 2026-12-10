@@ -182,27 +182,39 @@ def domain_check(domain: str, user: dict = Depends(auth.current_user)):
 # ---------------------------------------------------------------- login (email code)
 class CodeRequest(BaseModel):
     email: str = Field(min_length=5, max_length=254)
+    lang: Literal["hi", "hd", "en"] = "hi"
 
 
 class VerifyRequest(BaseModel):
     email: str = Field(min_length=5, max_length=254)
     code: str = Field(min_length=4, max_length=12)
+    lang: Literal["hi", "hd", "en"] = "hi"
+
+
+TOO_MANY = {  # per-IP limits on the login endpoints, in the app's three languages
+    "codes": {"hi": "Is internet connection se bahut saare login codes maange gaye. Thodi der baad try kijiye.",
+              "hd": "इस internet connection से बहुत सारे login codes माँगे गए। थोड़ी देर बाद try कीजिए।",
+              "en": "Too many login codes were requested from this connection. Please try again in a little while."},
+    "tries": {"hi": "Bahut saari koshishein. Thodi der baad try kijiye.", "hd": "बहुत सारी कोशिशें। थोड़ी देर बाद try कीजिए।",
+              "en": "Too many attempts. Please try again in a little while."},
+}
 
 
 @app.post("/api/auth/request-code")
 def auth_request_code(req: CodeRequest, request: Request):
     ip = request.client.host if request.client else "-"
-    if _rate_limited(f"otp-ip:{ip}", limit=10, window=3600):
-        raise HTTPException(429, "Bahut saare login codes maange gaye. Thodi der baad try kijiye.")
-    return auth.request_code(req.email)
+    # 30 an hour per connection: a venue or office Wi-Fi shares one IP; each email has its own limit in auth.py
+    if _rate_limited(f"otp-ip:{ip}", limit=30, window=3600):
+        raise HTTPException(429, TOO_MANY["codes"][req.lang])
+    return auth.request_code(req.email, req.lang)
 
 
 @app.post("/api/auth/verify")
 def auth_verify(req: VerifyRequest, request: Request, response: Response):
     ip = request.client.host if request.client else "-"
     if _rate_limited(f"verify-ip:{ip}", limit=30, window=3600):
-        raise HTTPException(429, "Bahut saari koshishein. Thodi der baad try kijiye.")
-    user, token = auth.verify_code(req.email, req.code, request.headers.get("user-agent", ""))
+        raise HTTPException(429, TOO_MANY["tries"][req.lang])
+    user, token = auth.verify_code(req.email, req.code, request.headers.get("user-agent", ""), req.lang)
     auth.set_cookie(response, token)
     return {"user": user}
 

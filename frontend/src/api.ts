@@ -62,8 +62,8 @@ const post = <T,>(path: string, body: unknown, timeoutMs?: number) => req<T>(pat
 
 export const api = {
   me: () => req<{ user: User | null }>("/api/auth/me"),
-  requestCode: (email: string) => post<{ sent: boolean; via: "email" | "dev"; dev_code?: string }>("/api/auth/request-code", { email }),
-  verifyCode: (email: string, code: string) => post<{ user: User }>("/api/auth/verify", { email, code }),
+  requestCode: (email: string, lang: Lang = "hi") => post<{ sent: boolean; via: "email" | "dev"; dev_code?: string }>("/api/auth/request-code", { email, lang }),
+  verifyCode: (email: string, code: string, lang: Lang = "hi") => post<{ user: User }>("/api/auth/verify", { email, code, lang }),
   setName: (name: string) => post<{ user: User }>("/api/auth/name", { name }),
   logout: () => post<{ ok: boolean }>("/api/auth/logout", {}),
   exportUrl: "/api/account/export",

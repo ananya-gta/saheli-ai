@@ -59,14 +59,29 @@ def test_wrong_code_is_limited_to_five_attempts():
     assert client.post("/api/auth/verify", json={"email": "brute@example.com", "code": good}).status_code == 429
 
 
-def test_daily_cap_on_login_codes_per_email(monkeypatch):
+def test_hourly_cap_on_login_codes_per_email(monkeypatch):
     monkeypatch.setattr(auth, "RESEND_AFTER", 0)
     email = "cap@example.com"
-    for _ in range(auth.MAX_CODES_PER_DAY):
+    for _ in range(auth.MAX_CODES_PER_WINDOW):
         assert auth.request_code(email)["sent"]
     with pytest.raises(Exception) as e:
         auth.request_code(email)
     assert getattr(e.value, "status_code", None) == 429
+    # after the window (an hour) she can ask again
+    real = auth.time.time
+    monkeypatch.setattr(auth.time, "time", lambda: real() + auth.CODE_WINDOW + 1)
+    assert auth.request_code(email)["sent"]
+
+
+def test_login_errors_follow_the_app_language(monkeypatch):
+    monkeypatch.setattr(auth, "RESEND_AFTER", 60)
+    client.post("/api/auth/request-code", json={"email": "lang@example.com", "lang": "en"})
+    en = client.post("/api/auth/request-code", json={"email": "lang@example.com", "lang": "en"})
+    assert en.status_code == 429 and "seconds" in en.json()["detail"]
+    hd = client.post("/api/auth/request-code", json={"email": "lang@example.com", "lang": "hd"})
+    assert "सेकंड" in hd.json()["detail"]
+    wrong = client.post("/api/auth/verify", json={"email": "lang@example.com", "code": "000000", "lang": "en"}).json()["detail"]
+    assert wrong.startswith(("Wrong code", "Too many"))
 
 
 def test_logout_revokes_the_session():

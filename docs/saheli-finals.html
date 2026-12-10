@@ -6,14 +6,14 @@
 <title>Saheli AI · Finals</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Manrope:wght@400;600;700;800&family=Kalam:wght@400;700&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,500;0,600;0,700;0,800;1,500;1,700&family=Inter:wght@400;500;600;700;800&family=Kalam:wght@400;700&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet">
 <style>
 /* ============ EDIT YOUR LIVE NUMBERS HERE (slide 6). Leave "—" if you have no real number. ============ */
 :root{
   --plum:#5B1F4A; --plum-2:#7A2F63; --rose:#B4475F; --rose-l:#F2C9D2; --saffron:#D9963A; --turmeric:#E8B04B;
   --leaf:#2F7D5B; --ink:#24161F; --muted:#75636D; --ivory:#FBF7F2; --cream:#F4ECE2; --sand:#E9DDCF; --line:#E6DBCD;
   --chilli:#B8322A; --skin:#C68A5E; --skin-d:#A86E46;
-  --disp:"Fraunces",Georgia,serif; --body:"Manrope",system-ui,sans-serif; --hand:"Kalam","Tiro Devanagari Hindi",cursive; --hi:"Tiro Devanagari Hindi","Kalam",serif;
+  --disp:"Plus Jakarta Sans",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --hand:"Kalam","Tiro Devanagari Hindi",cursive; --hi:"Tiro Devanagari Hindi","Kalam",serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:#120a10;color:var(--ink);font-family:var(--body);overflow:hidden}
@@ -255,7 +255,6 @@ html,body{height:100%;background:#120a10;color:var(--ink);font-family:var(--body
 #start .cv-hi{margin-top:14px;font:400 46px var(--hi);color:var(--turmeric);animation:rv .9s .8s cubic-bezier(.2,.8,.2,1) both}
 
 #help{animation:helpfade 1s 4s forwards}@keyframes helpfade{to{opacity:0}}
-#start:not([style*="none"]) ~ #replay{display:none}
 /* ===== clean pitch-deck look for the slides (only the opening story stays comic) ===== */
 .paper{background:linear-gradient(180deg,#FBF7F2 0%,#F4ECE2 100%)}
 .ink-card,.step,.pr{border:1px solid var(--line)!important;border-radius:20px!important;box-shadow:0 12px 32px rgba(36,22,31,.08)!important;background:#fff}
@@ -274,17 +273,52 @@ html,body{height:100%;background:#120a10;color:var(--ink);font-family:var(--body
 .gi{border-radius:16px;box-shadow:0 4px 14px rgba(36,22,31,.04)}
 .next{border:1.5px dashed #c9b9c2}
 .cap .n{border-radius:12px}
-#arch svg rect[stroke-width="3"]{stroke-width:1.5px;stroke:#CDBFB4}
-#arch svg rect[stroke-width="4"]{stroke-width:2px}
 #brand .tag{box-shadow:0 14px 34px rgba(0,0,0,.25)}
 .phone{box-shadow:0 30px 60px rgba(36,22,31,.18)}
+
+/* headings: Plus Jakarta Sans, tighter tracking */
+.h1{letter-spacing:-.03em}
+#brand .name,#start .cv-name{letter-spacing:-.04em}
+.bar .say{font-family:var(--disp)!important;font-style:italic;font-weight:600}
+#story.paused *{animation-play-state:paused!important}
+#story.paused .frame{box-shadow:0 0 0 18px #120a10,inset 0 0 0 9999px rgba(18,10,16,.18)}
 </style>
 </head>
 <body>
 <div id="viewport"><div id="stage">
 
+<!-- =============================== COVER =============================== -->
+<section class="slide" id="cover" data-notes="<b>Cover.</b> Walk to the centre, breathe, smile. Press → for “Introducing Saheli AI”.">
+  <div id="start"><div class="cv">
+    <svg class="cv-mark" viewBox="0 0 48 48" aria-hidden="true">
+      <path class="p1" d="M23.2 38.5C14.6 35.6 10.2 27.4 12.6 14.2C20.6 17.4 24.6 25.4 23.2 38.5Z" fill="#FBF7F2"/>
+      <path class="p2" d="M24.8 38.5C33.4 35.6 37.8 27.4 35.4 14.2C27.4 17.4 23.4 25.4 24.8 38.5Z" fill="#F2C9D2"/>
+      <circle class="dot" cx="24" cy="11.2" r="3.1" fill="#E3A447"/>
+    </svg>
+    <div class="cv-name">Saheli <span>AI</span></div>
+    <div class="cv-hi">सहेली</div>
+  </div></div>
+</section>
+
+<!-- =============================== BRAND =============================== -->
+<section class="slide" id="brand" data-notes="<b>0:00–0:40 · Introducing Saheli AI.</b> “Saheli means a female friend: someone who listens, understands, guides and stands beside you. We didn’t want women to feel they are using complicated technology. We wanted them to feel they have a business partner who understands their language and helps them move forward.” Then the tagline, slowly: <b>“Your business, online, in one conversation.”</b>">
+  <svg class="petal" viewBox="0 0 48 48" aria-hidden="true">
+    <path class="p1" d="M23.2 38.5C14.6 35.6 10.2 27.4 12.6 14.2C20.6 17.4 24.6 25.4 23.2 38.5Z" fill="#FBF7F2"/>
+    <path class="p2" d="M24.8 38.5C33.4 35.6 37.8 27.4 35.4 14.2C27.4 17.4 23.4 25.4 24.8 38.5Z" fill="#F2C9D2"/>
+    <circle class="dot" cx="24" cy="11.2" r="3.1" fill="#E3A447"/>
+  </svg>
+  <div class="pad" style="padding-top:110px">
+    <div class="kicker rv" style="color:#F2C9D2;--d:.1">Introducing</div>
+    <div class="name rv" style="--d:.25;margin-top:14px">Saheli <span>AI</span></div>
+    <div class="dev rv" style="--d:.45;margin-top:10px">सहेली · <span style="font-family:var(--disp);font-size:34px;color:#f4e6ee;font-style:italic">a woman’s closest friend</span></div>
+    <p class="mean rv" style="--d:.7">Someone who <b>listens</b>, <b>understands</b>, <b>guides</b> and <b>stands beside you</b>. We didn’t want women to feel they are using complicated technology, but that they have a business partner who speaks their language and helps them move forward.</p>
+    <div class="tag pop" style="--d:1.3">Your business, online — in one conversation.</div>
+    <p class="desc rv" style="--d:1.6">A Hindi-first, voice-first AI business partner for women home entrepreneurs, built with <b style="color:#fff">Claude</b> and <b style="color:#fff">GoDaddy</b>. No technical knowledge needed.</p>
+  </div>
+</section>
+
 <!-- =============================== STORY =============================== -->
-<section class="slide" id="story" data-notes="<b>0:00–0:30 · Opening story (plays by itself).</b> Stay quiet and let it run. When the last card appears, say softly: <i>“Meena didn’t lack talent. She lacked a simple way online.”</i> The next slide comes by itself.">
+<section class="slide" id="story" data-notes="<b>0:40–1:40 · Opening story (starts by itself, about 60 s).</b> Before it plays, one line: <i>“Let me show you who we built this for.”</i> Then stay quiet. When the last card appears, read it softly. The problem slide comes by itself.">
   <svg class="scene" viewBox="0 0 1600 900" aria-label="Animated story: Meena's home pickle business">
     <defs>
       <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7C59F"/><stop offset=".6" stop-color="#FBE3C8"/><stop offset="1" stop-color="#FDF1E2"/></linearGradient>
@@ -448,37 +482,12 @@ html,body{height:100%;background:#120a10;color:var(--ink);font-family:var(--body
   <div id="endcard"><div><div class="l1">हुनर की कमी नहीं थी। बस एक आसान रास्ता नहीं था।</div><div class="l2">The skill was always there. A simple way online wasn’t.</div></div></div>
   <div class="ht"></div><div class="vig"></div><div class="frame"></div>
 
-  <div id="start"><div class="cv">
-    <svg class="cv-mark" viewBox="0 0 48 48" aria-hidden="true">
-      <path class="p1" d="M23.2 38.5C14.6 35.6 10.2 27.4 12.6 14.2C20.6 17.4 24.6 25.4 23.2 38.5Z" fill="#FBF7F2"/>
-      <path class="p2" d="M24.8 38.5C33.4 35.6 37.8 27.4 35.4 14.2C27.4 17.4 23.4 25.4 24.8 38.5Z" fill="#F2C9D2"/>
-      <circle class="dot" cx="24" cy="11.2" r="3.1" fill="#E3A447"/>
-    </svg>
-    <div class="cv-name">Saheli <span>AI</span></div>
-    <div class="cv-hi">सहेली</div>
-  </div></div>
-  <div id="replay"><button id="btnReplay" title="Replay the story (R)">↻ Replay story</button><button id="btnSkip" title="Skip to next slide (→)">Skip →</button></div>
+  <div id="replay"><button id="btnPause" title="Pause / resume the story (P)">❚❚ Pause</button><button id="btnReplay" title="Replay the story (R)">↻ Replay story</button><button id="btnSkip" title="Skip to next slide (→)">Skip →</button></div>
 </section>
 
-<!-- =============================== BRAND =============================== -->
-<section class="slide" id="brand" data-notes="<b>0:30–1:10 · Introducing Saheli AI.</b> “Saheli means a female friend: someone who listens, understands, guides and stands beside you. We didn’t want women to feel they are using complicated technology. We wanted them to feel they have a business partner who understands their language and helps them move forward.” Then the tagline, slowly: <b>“Your business, online, in one conversation.”</b>">
-  <svg class="petal" viewBox="0 0 48 48" aria-hidden="true">
-    <path class="p1" d="M23.2 38.5C14.6 35.6 10.2 27.4 12.6 14.2C20.6 17.4 24.6 25.4 23.2 38.5Z" fill="#FBF7F2"/>
-    <path class="p2" d="M24.8 38.5C33.4 35.6 37.8 27.4 35.4 14.2C27.4 17.4 23.4 25.4 24.8 38.5Z" fill="#F2C9D2"/>
-    <circle class="dot" cx="24" cy="11.2" r="3.1" fill="#E3A447"/>
-  </svg>
-  <div class="pad" style="padding-top:110px">
-    <div class="kicker rv" style="color:#F2C9D2;--d:.1">Introducing</div>
-    <div class="name rv" style="--d:.25;margin-top:14px">Saheli <span>AI</span></div>
-    <div class="dev rv" style="--d:.45;margin-top:10px">सहेली · <span style="font-family:var(--disp);font-size:34px;color:#f4e6ee;font-style:italic">a woman’s closest friend</span></div>
-    <p class="mean rv" style="--d:.7">Someone who <b>listens</b>, <b>understands</b>, <b>guides</b> and <b>stands beside you</b>. We didn’t want women to feel they are using complicated technology, but that they have a business partner who speaks their language and helps them move forward.</p>
-    <div class="tag pop" style="--d:1.3">Your business, online — in one conversation.</div>
-    <p class="desc rv" style="--d:1.6">A Hindi-first, voice-first AI business partner for women home entrepreneurs, built with <b style="color:#fff">Claude</b> and <b style="color:#fff">GoDaddy</b>. No technical knowledge needed.</p>
-  </div>
-</section>
 
 <!-- =============================== 1 · PROBLEM =============================== -->
-<section class="slide paper" id="problem" data-notes="<b>1:10–2:00 · The problem.</b> “Meena is illustrative, but every colony has her.” One breath per card: <b>language</b>, <b>tech built for laptops and forms</b>, <b>going online is a project</b>, <b>orders in a notebook</b>. Land the last line slowly: <i>“Her business never grows beyond her colony.”</i> Don’t quote statistics you can’t source.">
+<section class="slide paper" id="problem" data-notes="<b>1:40–2:30 · The problem.</b> “Meena is illustrative, but every colony has her.” One breath per card: <b>language</b>, <b>tech built for laptops and forms</b>, <b>going online is a project</b>, <b>orders in a notebook</b>. Land the last line slowly: <i>“Her business never grows beyond her colony.”</i> Don’t quote statistics you can’t source.">
   <div class="pad">
     <div class="num">01 / 06</div>
     <div class="kicker rv">The problem</div>
@@ -570,57 +579,111 @@ html,body{height:100%;background:#120a10;color:var(--ink);font-family:var(--body
     <div class="kicker rv">Technology &amp; architecture</div>
     <h1 class="h1 rv" style="--d:.1;margin-top:12px;font-size:48px">One GoDaddy VPS · <em>two containers</em> · four outside services</h1>
   </div>
-  <svg viewBox="0 0 1480 650" class="rv" style="--d:.3">
+  <svg viewBox="0 0 1480 650" class="rv" style="--d:.3" aria-label="Saheli architecture">
     <defs>
-      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#24161F"/></marker>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#75636D"/></marker>
+      <marker id="arP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#B4475F"/></marker>
+      <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#24161F" flood-opacity=".08"/></filter>
     </defs>
-    <!-- users -->
-    <g font-weight="800">
-      <g transform="translate(0 40)"><rect width="230" height="120" rx="16" fill="#fff" stroke="#24161F" stroke-width="3"/><text x="20" y="38" font-size="20">👩 Owner (phone)</text><text x="20" y="66" font-size="15" font-weight="600" fill="#75636D">React + TypeScript app</text><text x="20" y="88" font-size="15" font-weight="600" fill="#75636D">voice in · voice out</text><text x="20" y="108" font-size="13" font-weight="700" fill="#B4475F">saheliai.com</text></g>
-      <g transform="translate(0 200)"><rect width="230" height="110" rx="16" fill="#fff" stroke="#24161F" stroke-width="3"/><text x="20" y="38" font-size="20">🛍️ Customers</text><text x="20" y="66" font-size="15" font-weight="600" fill="#75636D">her shop: cart, UPI,</text><text x="20" y="86" font-size="15" font-weight="600" fill="#75636D">WhatsApp</text><text x="20" y="104" font-size="13" font-weight="700" fill="#B4475F">name.saheliai.com</text></g>
-      <g transform="translate(0 350)"><rect width="230" height="100" rx="16" fill="#fff" stroke="#24161F" stroke-width="3"/><text x="20" y="38" font-size="20">🤖 AI assistants</text><text x="20" y="66" font-size="15" font-weight="600" fill="#75636D">MCP storefront: list</text><text x="20" y="86" font-size="15" font-weight="600" fill="#75636D">products, place order</text></g>
+    <style>
+      .lane{font:800 13px var(--body);letter-spacing:.18em;fill:#9A8A93}
+      .t{font:800 19px var(--disp);fill:#24161F}
+      .s{font:600 14.5px var(--body);fill:#75636D}
+      .tw{font:800 19px var(--disp);fill:#fff}
+      .sw{font:600 14px var(--body);fill:#F2C9D2}
+      .chip{font:700 13px ui-monospace,Menlo,monospace;fill:#5B1F4A}
+      .lbl{font:800 12px var(--body);letter-spacing:.06em;fill:#B4475F}
+      .lblg{font:800 12px var(--body);letter-spacing:.06em;fill:#75636D}
+    </style>
+
+    <!-- lane labels -->
+    <text class="lane" x="0" y="14">WHO USES IT</text>
+    <text class="lane" x="322" y="14">GODADDY VPS · DOCKER COMPOSE</text>
+    <text class="lane" x="1160" y="14">OUTSIDE SERVICES</text>
+
+    <!-- ===== users ===== -->
+    <g filter="url(#sh)">
+      <rect x="0" y="40" width="210" height="112" rx="16" fill="#fff" stroke="#E6DBCD" stroke-width="1.5"/>
+      <rect x="0" y="172" width="210" height="112" rx="16" fill="#fff" stroke="#E6DBCD" stroke-width="1.5"/>
+      <rect x="0" y="304" width="210" height="112" rx="16" fill="#fff" stroke="#E6DBCD" stroke-width="1.5"/>
     </g>
-    <!-- DNS -->
-    <g transform="translate(290 40)"><rect width="110" height="410" rx="16" fill="#1BDBDB" fill-opacity=".18" stroke="#24161F" stroke-width="3"/><text x="55" y="190" text-anchor="middle" font-weight="800" font-size="18">GoDaddy</text><text x="55" y="214" text-anchor="middle" font-weight="800" font-size="18">DNS</text><text x="55" y="244" text-anchor="middle" font-size="12" font-weight="600" fill="#75636D">domain +</text><text x="55" y="260" text-anchor="middle" font-size="12" font-weight="600" fill="#75636D">*.wildcard</text><text x="55" y="286" text-anchor="middle" font-size="12" font-weight="600" fill="#75636D">gddy CLI</text></g>
-    <!-- VPS box -->
-    <g transform="translate(450 0)">
-      <rect width="640" height="620" rx="22" fill="#F4ECE2" stroke="#24161F" stroke-width="4"/>
-      <rect width="640" height="50" rx="22" fill="#24161F"/><rect y="28" width="640" height="22" fill="#24161F"/>
-      <text x="24" y="33" font-weight="800" font-size="19" fill="#FBF7F2">GoDaddy VPS  ·  Docker Compose</text>
-      <!-- caddy -->
-      <g transform="translate(24 74)"><rect width="592" height="96" rx="14" fill="#fff" stroke="#24161F" stroke-width="3"/><text x="20" y="36" font-weight="800" font-size="21">Caddy · the front door</text><text x="20" y="64" font-size="15" font-weight="600" fill="#75636D">Automatic HTTPS for every shop (on-demand, only for shops that exist)</text><text x="20" y="84" font-size="15" font-weight="600" fill="#75636D">Serves the React app and every shop as fast static files</text></g>
-      <!-- fastapi -->
-      <g transform="translate(24 196)"><rect width="592" height="300" rx="14" fill="#5B1F4A" stroke="#24161F" stroke-width="3"/>
-        <text x="20" y="36" font-weight="800" font-size="21" fill="#fff">FastAPI (Python) · the brain</text>
-        <g font-size="14" font-weight="700">
-          <g transform="translate(20 56)"><rect width="268" height="70" rx="10" fill="#FBF7F2"/><text x="14" y="28" font-weight="800" font-size="16">Claude agent loop</text><text x="14" y="50" fill="#75636D">5 tools · max 8 rounds · 100 s</text></g>
-          <g transform="translate(304 56)"><rect width="268" height="70" rx="10" fill="#FBF7F2"/><text x="14" y="28" font-weight="800" font-size="16">Catalogue · site builder</text><text x="14" y="50" fill="#75636D">Vision → JSON → Jinja2</text></g>
-          <g transform="translate(20 138)"><rect width="268" height="70" rx="10" fill="#FBF7F2"/><text x="14" y="28" font-weight="800" font-size="16">Orders · enquiries · auth</text><text x="14" y="50" fill="#75636D">idempotent · email-code login</text></g>
-          <g transform="translate(304 138)"><rect width="268" height="70" rx="10" fill="#FBF7F2"/><text x="14" y="28" font-weight="800" font-size="16">Voice · Hindi, female</text><text x="14" y="50" fill="#75636D">ElevenLabs · Piper fallback</text></g>
-          <g transform="translate(20 220)"><rect width="268" height="64" rx="10" fill="#FBF7F2"/><text x="14" y="28" font-weight="800" font-size="16">MCP storefront</text><text x="14" y="48" fill="#75636D">one per shop</text></g>
-          <g transform="translate(304 220)"><rect width="268" height="64" rx="10" fill="#FBF7F2"/><text x="14" y="28" font-weight="800" font-size="16">Resilience</text><text x="14" y="48" fill="#75636D">retries · circuit breakers</text></g>
-        </g></g>
-      <!-- storage -->
-      <g transform="translate(24 520)"><rect width="592" height="78" rx="14" fill="#fff" stroke="#24161F" stroke-width="3" stroke-dasharray="8 6"/><text x="20" y="34" font-weight="800" font-size="19">🗄  SQLite (WAL) + Docker volumes</text><text x="20" y="60" font-size="15" font-weight="600" fill="#75636D">private data (API only)  ·  public shop files  ·  certificates</text></g>
+    <text class="t" x="20" y="76">Owner</text><text class="s" x="20" y="100">React + TypeScript app</text><text class="s" x="20" y="120">voice in, voice out</text><text class="lbl" x="20" y="140">SAHELIAI.COM</text>
+    <text class="t" x="20" y="208">Customers</text><text class="s" x="20" y="232">her shop: cart, UPI,</text><text class="s" x="20" y="252">WhatsApp</text><text class="lbl" x="20" y="272">NAME.SAHELIAI.COM</text>
+    <text class="t" x="20" y="340">AI assistants</text><text class="s" x="20" y="364">MCP: list products,</text><text class="s" x="20" y="384">place an order</text><text class="lbl" x="20" y="404">/MCP/&lt;SHOP&gt;</text>
+
+    <!-- DNS pill -->
+    <rect x="234" y="40" width="62" height="376" rx="31" fill="#E3F7F6" stroke="#9ED9D6" stroke-width="1.5"/>
+    <text transform="translate(272 228) rotate(-90)" text-anchor="middle" class="t" style="font-size:17px">GoDaddy DNS</text>
+    <text transform="translate(252 228) rotate(-90)" text-anchor="middle" class="s" style="font-size:12px">domain + *.wildcard · gddy CLI</text>
+
+    <!-- ===== VPS container ===== -->
+    <rect x="320" y="26" width="800" height="604" rx="24" fill="#F4ECE2" stroke="#D9CBBC" stroke-width="1.5" stroke-dasharray="7 6"/>
+
+    <!-- Caddy -->
+    <g filter="url(#sh)"><rect x="342" y="48" width="220" height="368" rx="18" fill="#fff" stroke="#E6DBCD" stroke-width="1.5"/></g>
+    <text class="t" x="362" y="84">Caddy</text><text class="s" x="362" y="106">the front door</text>
+    <g class="s">
+      <rect x="362" y="126" width="180" height="62" rx="10" fill="#F8F3EC"/><text x="376" y="152" style="font-weight:800;fill:#24161F">Automatic HTTPS</text><text x="376" y="174" style="font-size:13px">only for shops that exist</text>
+      <rect x="362" y="200" width="180" height="62" rx="10" fill="#F8F3EC"/><text x="376" y="226" style="font-weight:800;fill:#24161F">React app</text><text x="376" y="248" style="font-size:13px">fast on cheap phones</text>
+      <rect x="362" y="274" width="180" height="62" rx="10" fill="#F8F3EC"/><text x="376" y="300" style="font-weight:800;fill:#24161F">Every shop</text><text x="376" y="322" style="font-size:13px">static HTML, safe</text>
+      <rect x="362" y="348" width="180" height="50" rx="10" fill="#F8F3EC"/><text x="376" y="379" style="font-weight:800;fill:#24161F">/api · /mcp → FastAPI</text>
     </g>
-    <!-- external -->
-    <g font-weight="800">
-      <g transform="translate(1160 0)"><rect width="320" height="150" rx="16" fill="#F7E3D6" stroke="#24161F" stroke-width="3"/><text x="20" y="38" font-size="21">Anthropic Claude API</text><text x="20" y="68" font-size="15" font-weight="600" fill="#5a4651">Tool use · Vision · structured</text><text x="20" y="90" font-size="15" font-weight="600" fill="#5a4651">content · validated edits</text><text x="20" y="118" font-size="14" font-weight="700" fill="#B4475F">Sonnet: agent · Haiku: summaries,</text><text x="20" y="138" font-size="14" font-weight="700" fill="#B4475F">Devanagari for the voice</text></g>
-      <g transform="translate(1160 170)"><rect width="320" height="110" rx="16" fill="#1BDBDB" fill-opacity=".18" stroke="#24161F" stroke-width="3"/><text x="20" y="38" font-size="21">GoDaddy Domains API</text><text x="20" y="66" font-size="15" font-weight="600" fill="#5a4651">v3 · name suggestions,</text><text x="20" y="88" font-size="15" font-weight="600" fill="#5a4651">live availability &amp; prices</text></g><g transform="translate(1160 300)"><rect width="320" height="130" rx="16" fill="#EFE7FA" stroke="#24161F" stroke-width="3"/><text x="20" y="38" font-size="21">ElevenLabs voice</text><text x="20" y="66" font-size="15" font-weight="600" fill="#5a4651">Saheli speaks Hindi in a</text><text x="20" y="88" font-size="15" font-weight="600" fill="#5a4651">woman’s voice (flash v2.5)</text><text x="20" y="114" font-size="13" font-weight="700" fill="#B4475F">fallback: Sarvam · Azure · Piper</text></g>
-      <g transform="translate(1160 450)"><rect width="320" height="100" rx="16" fill="#E7F0F8" stroke="#24161F" stroke-width="3"/><text x="20" y="38" font-size="21">Titan email (SMTP)</text><text x="20" y="68" font-size="15" font-weight="600" fill="#5a4651">login codes · order alerts</text></g>
+
+    <!-- FastAPI -->
+    <g filter="url(#sh)"><rect x="586" y="48" width="512" height="452" rx="18" fill="#5B1F4A"/></g>
+    <text class="tw" x="608" y="84">FastAPI (Python)</text><text class="sw" x="782" y="84">· the brain</text>
+    <!-- agent loop -->
+    <rect x="606" y="102" width="472" height="150" rx="14" fill="#FBF7F2"/>
+    <text class="t" x="624" y="134" style="font-size:18px">Claude agent loop</text>
+    <text class="s" x="624" y="156" style="font-size:13.5px">tool use · max 8 rounds · 100 s per turn · no tool can spend money</text>
+    <g>
+      <rect x="624" y="170" width="206" height="28" rx="8" fill="#F2E3EA"/><text class="chip" x="634" y="189">save_business_profile</text>
+      <rect x="838" y="170" width="140" height="28" rx="8" fill="#E3F7F6"/><text class="chip" x="848" y="189" style="fill:#0f6f6c">suggest_domains</text>
+      <rect x="624" y="206" width="124" height="28" rx="8" fill="#E3F7F6"/><text class="chip" x="634" y="225" style="fill:#0f6f6c">check_domain</text>
+      <rect x="756" y="206" width="148" height="28" rx="8" fill="#F2E3EA"/><text class="chip" x="766" y="225">propose_website</text>
+      <rect x="912" y="206" width="154" height="28" rx="8" fill="#F2E3EA"/><text class="chip" x="922" y="225">create_growth_plan</text>
     </g>
-    <!-- flows -->
-    <g fill="none" stroke="#24161F" stroke-width="3" marker-end="url(#ar)">
-      <path class="flow" d="M232 100H288"/><path class="flow" d="M232 255H288"/><path class="flow" d="M232 400H288"/>
-      <path class="flow" d="M402 245H472"/>
-      <path class="flow" d="M780 172V194" />
-      <path class="flow" d="M1068 250Q1110 250 1158 110" stroke="#B4475F"/>
-      <path class="flow" d="M1068 290Q1110 290 1158 230" stroke="#108a8a"/><path class="flow" d="M1068 360H1158" stroke="#6a4fa0"/>
-      <path class="flow" d="M1068 450Q1110 450 1158 500" stroke="#3b6aa0"/>
-      <path class="flow" d="M770 496V518"/>
+    <!-- modules -->
+    <g>
+      <rect x="606" y="266" width="232" height="66" rx="12" fill="#FBF7F2"/><text class="t" x="622" y="294" style="font-size:16px">Catalogue + site builder</text><text class="s" x="622" y="316" style="font-size:13px">Vision → JSON → Jinja2</text>
+      <rect x="846" y="266" width="232" height="66" rx="12" fill="#FBF7F2"/><text class="t" x="862" y="294" style="font-size:16px">Voice · Hindi, female</text><text class="s" x="862" y="316" style="font-size:13px">ElevenLabs → Piper fallback</text>
+      <rect x="606" y="340" width="232" height="66" rx="12" fill="#FBF7F2"/><text class="t" x="622" y="368" style="font-size:16px">Orders · enquiries · auth</text><text class="s" x="622" y="390" style="font-size:13px">idempotent · email-code login</text>
+      <rect x="846" y="340" width="232" height="66" rx="12" fill="#FBF7F2"/><text class="t" x="862" y="368" style="font-size:16px">MCP storefront</text><text class="s" x="862" y="390" style="font-size:13px">one per shop</text>
+      <rect x="606" y="414" width="472" height="66" rx="12" fill="#7A2F63"/><text class="tw" x="622" y="442" style="font-size:16px">Safety + resilience</text><text class="sw" x="622" y="464" style="font-size:13px">content check · retries · circuit breakers · one error shape</text>
     </g>
-    
-  </svg>
+
+    <!-- storage -->
+    <rect x="342" y="526" width="756" height="84" rx="16" fill="#fff" stroke="#D9CBBC" stroke-width="1.5" stroke-dasharray="6 5"/>
+    <text class="t" x="364" y="560" style="font-size:18px">SQLite (WAL) + Docker volumes</text>
+    <text class="s" x="364" y="586">private data, API only · public shop files · certificates</text>
+
+    <!-- ===== outside services ===== -->
+    <g filter="url(#sh)">
+      <rect x="1160" y="40" width="320" height="150" rx="16" fill="#FBEDE6" stroke="#EBCDBE" stroke-width="1.5"/>
+      <rect x="1160" y="210" width="320" height="112" rx="16" fill="#E3F7F6" stroke="#9ED9D6" stroke-width="1.5"/>
+      <rect x="1160" y="342" width="320" height="120" rx="16" fill="#F0E9FA" stroke="#D5C6EE" stroke-width="1.5"/>
+      <rect x="1160" y="482" width="320" height="96" rx="16" fill="#EAF1F8" stroke="#C7D7E8" stroke-width="1.5"/>
+    </g>
+    <text class="t" x="1180" y="76">Anthropic Claude</text><text class="s" x="1180" y="100">tool use · vision · structured</text><text class="s" x="1180" y="120">content · validated edits</text><text class="lbl" x="1180" y="150">SONNET: AGENT, CONTENT</text><text class="lbl" x="1180" y="170">HAIKU: SUMMARIES, VOICE TEXT</text>
+    <text class="t" x="1180" y="246">GoDaddy Domains API</text><text class="s" x="1180" y="270">v3 · suggestions,</text><text class="s" x="1180" y="290">live availability + prices</text>
+    <text class="t" x="1180" y="378">ElevenLabs</text><text class="s" x="1180" y="402">Saheli’s Hindi voice</text><text class="lblg" x="1180" y="436">FALLBACK: SARVAM · AZURE · PIPER</text>
+    <text class="t" x="1180" y="518">Titan email</text><text class="s" x="1180" y="542">SMTP · login codes, order alerts</text>
+
+    <!-- ===== flows ===== -->
+    <g fill="none" stroke="#75636D" stroke-width="2" marker-end="url(#ar)">
+      <path class="flow" d="M212 96H232"/><path class="flow" d="M212 228H232"/><path class="flow" d="M212 360H232"/>
+      <path class="flow" d="M298 228H340"/>
+      <path class="flow" d="M562 373H584"/>
+      <path class="flow" d="M452 418V524"/>
+      <path class="flow" d="M842 500V524"/>
+    </g>
+    <g fill="none" stroke="#B4475F" stroke-width="2" marker-end="url(#arP)">
+      <path class="flow" d="M1080 150C1120 150 1120 110 1158 110"/>
+      <path class="flow" d="M1068 198C1120 198 1120 262 1158 262"/>
+      <path class="flow" d="M1080 300C1120 300 1120 400 1158 400"/>
+      <path class="flow" d="M1098 470C1130 470 1130 530 1158 530"/>
+    </g>
+      </svg>
 </section>
 
 <!-- =============================== 5 · GUARDRAILS =============================== -->
@@ -656,7 +719,7 @@ html,body{height:100%;background:#120a10;color:var(--ink);font-family:var(--body
       <li>Background job queue for site builds</li>
       <li>Phone OTP login</li>
     </ul>
-    <div class="tests">✓ 67 automated tests + CI on every push<br>(failures, security, concurrency)</div>
+    <div class="tests">✓ 70+ automated tests + CI on every push<br>(failures, security, concurrency)</div>
   </div>
 </section>
 
@@ -712,7 +775,7 @@ html,body{height:100%;background:#120a10;color:var(--ink);font-family:var(--body
 <div id="hud"><i></i></div>
 <div id="timer">00:00</div>
 <div id="notes"></div>
-<div id="help">→ next · ← back · R replay story · N notes · T timer · F fullscreen · M mute</div>
+<div id="help">→ next · ← back · P pause story · R replay story · N notes · T timer · F fullscreen · M mute</div>
 
 <script>
 /* ===== YOUR REAL NUMBERS (slide 6). Put real counts from the admin dashboard; leave "—" if unknown. ===== */
@@ -827,12 +890,11 @@ function show(i){
   slides.forEach((s,k)=>s.classList.toggle("on", k===cur));
   document.querySelector("#hud i").style.width = (cur/(slides.length-1)*100)+"%";
   notesEl.innerHTML = slides[cur].dataset.notes || "";
-  if (slides[cur].id !== "story") stopStory();
+  if (slides[cur].id === "story") startStory(); else stopStory();
   setThanks(false);
 }
 function setThanks(v){ thanks = v; document.getElementById("thanks").classList.toggle("show", v); }
-function next(){ if (slides[cur].id==="story" && !storyStarted){ startStory(); return; }
-  if (slides[cur].id==="future" && !thanks){ setThanks(true); return; } show(cur+1); }
+function next(){ if (slides[cur].id==="future" && !thanks){ setThanks(true); return; } show(cur+1); }
 function prev(){ if (thanks){ setThanks(false); return; } show(cur-1); }
 
 /* ---------- story engine: every bubble is driven by real audio ---------- */
@@ -841,7 +903,23 @@ const SILENT = /still/.test(location.hash);
 if (SILENT) document.head.insertAdjacentHTML('beforeend','<style>*{transition:none!important;animation-duration:.001s!important;animation-delay:0s!important}</style>');
 let storyStarted = false, runId = 0, muted = false, actx, analyser, srcNodes = new Map();
 const audios = AUDIO.map(src => { const a = new Audio(src); a.preload = "auto"; return a; });
-const wait = (ms, id) => new Promise((res, rej) => setTimeout(() => id===runId ? res() : rej("stop"), ms));
+// pausable clock: time only runs while the story is not paused
+let paused = false, curAudio = null;
+const wait = (ms, id) => new Promise((res, rej) => {
+  let left = ms, last = performance.now();
+  const tick = () => {
+    if (id !== runId) return rej("stop");
+    const now = performance.now(); if (!paused) left -= now - last; last = now;
+    left <= 0 ? res() : setTimeout(tick, 40);
+  };
+  setTimeout(tick, 40);
+});
+function setPaused(v){
+  if (slides[cur].id !== "story" || !storyStarted) return;
+  paused = v; $("story").classList.toggle("paused", v);
+  $("btnPause").textContent = v ? "▶ Resume" : "❚❚ Pause";
+  if (curAudio){ if (v) curAudio.pause(); else if (!curAudio.ended) curAudio.play().catch(()=>{}); }
+}
 function setupAnalyser(){
   try{
     actx = actx || new (window.AudioContext||window.webkitAudioContext)();
@@ -868,7 +946,7 @@ function say(i, who, bubbleId, id){
     if (SILENT){ hl.textContent = text; b.classList.add("show"); return wait(DUR[i]*1000, id).then(res, rej); }
     hl.textContent = ""; b.classList.add("show");
     const chr = $(who); talking = chr;
-    a.currentTime = 0; a.muted = muted;
+    a.currentTime = 0; a.muted = muted; curAudio = a;
     const tick = () => { if (id!==runId) return; const p = a.duration ? a.currentTime / a.duration : 0;
       hl.textContent = g.slice(0, Math.ceil(g.length * Math.min(1, p*1.15))).join(""); if (!a.ended) requestAnimationFrame(tick); };
     a.onended = () => { hl.textContent = text; talking = null; chr.style.setProperty("--open", 0); id===runId ? res() : rej("stop"); };
@@ -901,9 +979,9 @@ function resetStory(){
   ex("meena","neutral"); pose("meena","phone"); ex("riya","neutral");
   $("riyaWrap").style.transform = "translateX(320px)"; $("riyaWrap").style.opacity = 0; $("doorPanel").style.transform = "";
 }
-function stopStory(){ runId++; resetStory(); }
+function stopStory(){ runId++; resetStory(); paused = false; curAudio = null; $("story").classList.remove("paused"); $("btnPause").textContent = "❚❚ Pause"; }
 async function startStory(){
-  storyStarted = true; $("start").style.display = "none"; setupAnalyser();
+  storyStarted = true; paused = false; curAudio = null; $("story").classList.remove("paused"); $("btnPause").textContent = "❚❚ Pause"; setupAnalyser();
   const id = ++runId; resetStory();
   try{
     // A · the neighbourhood, camera moves into Meena's window
@@ -951,12 +1029,13 @@ async function startStory(){
     await wait(1200, id); $("b5").classList.remove("show");
     $("endcard").classList.add("show");
     await wait(3500, id);
-    show(slides.findIndex(s => s.id==="brand"));
+    show(slides.findIndex(s => s.id==="problem"));
   }catch(e){ /* stopped or replayed */ }
 }
-$("start").addEventListener("click", startStory);
-$("btnReplay").addEventListener("click", e => { e.stopPropagation(); show(0); storyStarted = true; startStory(); });
-$("btnSkip").addEventListener("click", e => { e.stopPropagation(); show(1); });
+$("start").addEventListener("click", () => next());
+$("btnReplay").addEventListener("click", e => { e.stopPropagation(); startStory(); });
+$("btnPause").addEventListener("click", e => { e.stopPropagation(); setPaused(!paused); });
+$("btnSkip").addEventListener("click", e => { e.stopPropagation(); show(slides.findIndex(s => s.id==="problem")); });
 
 /* ---------- keyboard / clicker ---------- */
 let t0 = null, tInt;
@@ -964,17 +1043,18 @@ addEventListener("keydown", e => {
   const k = e.key; document.getElementById("help").style.display = "none";
   if (["ArrowRight","PageDown"," ","Enter"].includes(k)){ e.preventDefault(); next(); }
   else if (["ArrowLeft","PageUp","Backspace"].includes(k)){ e.preventDefault(); prev(); }
-  else if (k==="r"||k==="R"){ show(0); storyStarted = true; startStory(); }
+  else if (k==="r"||k==="R"){ const si = slides.findIndex(s => s.id==="story"); if (cur===si) startStory(); else show(si); }
   else if (k==="n"||k==="N"){ notesEl.style.display = notesEl.style.display==="block" ? "none" : "block"; }
   else if (k==="f"||k==="F"){ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+  else if (k==="p"||k==="P"){ setPaused(!paused); }
   else if (k==="m"||k==="M"){ muted = !muted; audios.forEach(a=>a.muted=muted); }
   else if (k==="t"||k==="T"){ const el=$("timer"); if (el.style.display==="block"){ el.style.display="none"; clearInterval(tInt); }
     else { el.style.display="block"; t0=Date.now(); tInt=setInterval(()=>{ const s=Math.floor((Date.now()-t0)/1000); el.textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"); el.style.color = s>570?"#ff6b6b":"#fff"; },500); } }
-  else if (/^[1-8]$/.test(k)){ show(+k-1); }
+  else if (/^[1-9]$/.test(k)){ show(+k-1); }
 });
 show(0);
 // deep links: #3 opens slide 3; #play starts the story (for rehearsal)
-(function(){ const h=location.hash.slice(1); const m=h.match(/^(\d)/); if(m) show(+m[1]-1); if(/play/.test(h)) startStory(); })();
+(function(){ const h=location.hash.slice(1); const m=h.match(/^(\d)/); if(m) show(+m[1]-1); if(/play/.test(h)) show(slides.findIndex(s => s.id==="story")); })();
 </script>
 </body>
 </html>

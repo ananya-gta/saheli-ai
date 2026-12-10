@@ -50,10 +50,10 @@ export function Login({ lang, onDone, admin = false, onMode }: { lang: Lang; onD
   async function sendCode(e?: FormEvent) {
     e?.preventDefault();
     setError(undefined);
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setError(lang !== "en" ? "Sahi email daaliye (jaise naam@gmail.com)" : "Enter a valid email"); return; }
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setError(tx(lang, "Sahi email daaliye (jaise naam@gmail.com)", "Enter a valid email (like name@gmail.com)", "सही email डालिए (जैसे naam@gmail.com)")); return; }
     setBusy(true);
     try {
-      const r = await api.requestCode(email.trim());
+      const r = await api.requestCode(email.trim(), lang);
       setDevCode(r.dev_code); setStep("code"); setWait(60); setCode("");
     } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
   }
@@ -62,7 +62,7 @@ export function Login({ lang, onDone, admin = false, onMode }: { lang: Lang; onD
     if (value.length !== 6) return;
     setError(undefined); setBusy(true);
     try {
-      const r = await api.verifyCode(email.trim(), value);
+      const r = await api.verifyCode(email.trim(), value, lang);
       if (admin && !r.user.is_admin) {
         await api.logout().catch(() => {});
         setStep("email"); setCode("");
