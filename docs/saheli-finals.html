@@ -97,7 +97,7 @@ html,body{height:100%;background:#120a10;color:var(--ink);font-family:var(--body
 .chr.p-phone [data-pose~=phone],.chr.p-down [data-pose~=down],.chr.p-hold [data-pose~=hold]{display:inline}
 .chr .eyes{animation:blink 4.2s infinite;transform-box:fill-box;transform-origin:center}
 @keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
-.chr .mopen{transform-box:fill-box;transform-origin:center top;transform:scaleY(var(--open,0))}
+.chr .mtalk{display:none}.chr.talk .mtalk{display:inline}.chr.talk .mouths>g[data-x]{display:none!important}
 .chr .bob{animation:bob 3s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}
 @keyframes bob{50%{transform:translateY(3px)}}
 .glow{animation:glow 1.2s ease-in-out infinite alternate}
@@ -811,12 +811,12 @@ function face({hair="#22140F", bindi=true, young=false}){
   </g>
   <path d="M-4 6 Q-10 26 -2 30 Q4 32 10 28" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
   <!-- mouths -->
-  <g transform="translate(0 52)">
+  <g transform="translate(0 52)" class="mouths">
     <g data-x="neutral"><path d="M-20 0 Q0 8 20 0" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/></g>
     <g data-x="tired"><path d="M-18 6 Q0 -4 18 6" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/></g>
     <g data-x="confused"><path d="M-18 2 Q-8 -4 0 2 T18 0" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/></g>
     <g data-x="smile"><path d="M-26 -4 Q0 22 26 -4 Q0 6 -26 -4Z" fill="#7A1F2E" stroke="${INK}" stroke-width="4"/></g>
-    <ellipse class="mopen" cx="0" cy="4" rx="15" ry="13" fill="#5a1420" stroke="${INK}" stroke-width="4"/>
+    <g class="mtalk"><path class="mt-o" d="M-20 0 Q0 6 20 0 Q0 10 -20 0Z" fill="#5a1420"/><ellipse class="mt-t" cx="0" cy="6" rx="9" ry="0" fill="#c4505c"/><path class="mt-o" d="M-20 0 Q0 6 20 0 Q0 10 -20 0Z" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/></g>
   </g>`;
 }
 function phoneSvg(x,y,r,glow){
@@ -928,15 +928,24 @@ function setupAnalyser(){
     actx.resume();
   }catch(e){ analyser = null; }
 }
-let talking = null, rafId;
+let talking = null, rafId, lastTalk = null, smooth = 0;
+// draw a real talking mouth: lips stay the same thickness, only the opening changes
+function mouthShape(chr, open){
+  const w = 17 + open*3, top = -1 - open*4, bot = 4 + open*20;
+  chr.querySelectorAll(".mt-o").forEach(m => m.setAttribute("d", `M${-w} 0 Q0 ${top} ${w} 0 Q0 ${bot} ${-w} 0Z`));
+  chr.querySelectorAll(".mt-t").forEach(e => { e.setAttribute("cy", (bot*0.4).toFixed(1)); e.setAttribute("ry", Math.max(0, open*3.5).toFixed(1)); e.setAttribute("rx", (6 + open*4).toFixed(1)); });
+}
 const buf = new Uint8Array(512);
 function lip(){
   rafId = requestAnimationFrame(lip);
+  if (talking !== lastTalk){ if (lastTalk) lastTalk.classList.remove("talk"); if (talking){ talking.classList.add("talk"); smooth = 0; mouthShape(talking, 0); } lastTalk = talking; }
   if (!talking) return;
   let open = 0;
   if (analyser){ analyser.getByteTimeDomainData(buf); let s=0; for (const v of buf){ const d=(v-128)/128; s+=d*d; } open = Math.min(1, Math.sqrt(s/buf.length)*6); }
   else { open = (Math.sin(performance.now()/70)+1)/2; }
-  talking.style.setProperty("--open", open < .08 ? 0 : open.toFixed(2));
+  if (open < .08) open = 0;
+  smooth += (open - smooth) * (open > smooth ? .55 : .3);   // ease so it doesn't flicker
+  mouthShape(talking, smooth);
 }
 lip();
 function say(i, who, bubbleId, id){
@@ -949,7 +958,7 @@ function say(i, who, bubbleId, id){
     a.currentTime = 0; a.muted = muted; curAudio = a;
     const tick = () => { if (id!==runId) return; const p = a.duration ? a.currentTime / a.duration : 0;
       hl.textContent = g.slice(0, Math.ceil(g.length * Math.min(1, p*1.15))).join(""); if (!a.ended) requestAnimationFrame(tick); };
-    a.onended = () => { hl.textContent = text; talking = null; chr.style.setProperty("--open", 0); id===runId ? res() : rej("stop"); };
+    a.onended = () => { hl.textContent = text; talking = null; id===runId ? res() : rej("stop"); };
     a.play().then(tick).catch(() => { // if audio is blocked, still advance on timing
       hl.textContent = text; setTimeout(() => { talking = null; id===runId ? res() : rej("stop"); }, 3200); });
   });
